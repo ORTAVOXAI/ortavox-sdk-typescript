@@ -7,6 +7,6 @@
  *     }
  */
 export interface GetCallsRequest {
-    /** Call ID */
+    /** Either the `callId` or the `roomName` returned when the call was created (`roomName` is also the `call_id` of `GET /v1/calls`), e.g. `9d2e4f608a7b4c1db3e56f0a1c2d3e4f` or `outbound_call_9d2e4f608a7b4c1db3e56f0a1c2d3e4f`. The record's database id is accepted too. */
     callId: string;
 }

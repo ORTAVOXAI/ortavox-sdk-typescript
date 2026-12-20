@@ -2,29 +2,48 @@
 
 /**
  * @example
- *     {
- *         agent_id: "agent_id"
- *     }
+ *     {}
  */
 export interface InitiateWebCallCallsRequest {
-    /** UUID of the agent to use for the call */
-    agent_id: string;
-    /** Optional metadata for the call */
+    /** UUID of the agent to use for the call. Mutually exclusive with teamId. */
+    agentId?: string;
+    /** UUID of the team to use for the call (squad-style multi-agent handoff). Mutually exclusive with agentId. */
+    teamId?: string;
+    /** Defaults to audio. Avatar requires an owned ready version and enabled GPU integration. */
+    mode?: InitiateWebCallCallsRequest.Mode;
+    avatar?: InitiateWebCallCallsRequest.Avatar;
+    /** Overrides of the agent for this call only. Omitted keys keep the agent's values; the agent itself is not changed. */
     metadata?: InitiateWebCallCallsRequest.Metadata;
 }
 
 export namespace InitiateWebCallCallsRequest {
+    /** Defaults to audio. Avatar requires an owned ready version and enabled GPU integration. */
+    export const Mode = {
+        Audio: "audio",
+        Avatar: "avatar",
+    } as const;
+    export type Mode = (typeof Mode)[keyof typeof Mode];
+
+    export interface Avatar {
+        avatarId: string;
+        versionId: string;
+    }
+
     /**
-     * Optional metadata for the call
+     * Overrides of the agent for this call only. Omitted keys keep the agent's values; the agent itself is not changed.
      */
     export interface Metadata {
-        /** Custom name for the assistant */
+        /** Assistant name for this call. */
         assistantName?: string;
-        /** Custom system prompt */
+        /** System prompt for this call. Dynamic variables are substituted. */
         systemPrompt?: string;
-        /** Initial message from the agent */
+        /** First message the agent speaks. */
         startMessage?: string;
-        /** Background sound URL */
+        /** Background sound code from GET /v1/background-noise. */
         backgroundSound?: string;
+        /** Background sound volume. */
+        backgroundSoundVolume?: number;
+        /** Maximum call length in seconds. */
+        maxCallDuration?: number;
     }
 }

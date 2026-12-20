@@ -3,16 +3,16 @@
 /**
  * @example
  *     {
- *         phoneNumber: "+14157774444"
+ *         id: "id"
  *     }
  */
 export interface UpdateNumberTelephonyRequest {
-    /** Phone number in E.164 format */
-    phoneNumber: string;
-    inbound_agent_id?: string;
-    outbound_agent_id?: string;
-    inbound_agent_version?: number;
-    outbound_agent_version?: number;
+    /** Phone number record UUID */
+    id: string;
+    inboundAgentId?: string;
+    outboundAgentId?: string;
+    inboundAgentVersion?: number;
+    outboundAgentVersion?: number;
     nickname?: string;
-    inbound_webhook_url?: string;
+    inboundWebhookUrl?: string;
 }

@@ -7,20 +7,44 @@ import { mockServerPool } from "../mock-server/MockServerPool";
 describe("TelephonyClient", () => {
     test("importNumber (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
-        const rawRequestBody = { phone_number: "+14157774444", termination_uri: "sip.uk.didlogic.net" };
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = {
+            phoneNumber: "+14157774444",
+            terminationUri: "northwind.pstn.twilio.com",
+            sipAuthUsername: "93329",
+            sipAuthPassword: "@@DidlogicSip00@@",
+        };
         const rawResponseBody = {
             data: {
-                phone_number: "phone_number",
-                inbound_sip_trunk_id: "inbound_sip_trunk_id",
-                outbound_sip_trunk_id: "outbound_sip_trunk_id",
-                auth_state: "authenticated",
-                auth_state_message: "auth_state_message",
+                phoneNumber: "+14157774444",
+                phoneNumberType: "twilio",
+                phoneNumberPretty: "+1 (415) 777-4444",
+                inboundAgentId: "7f3c2a10-5b4e-4c8d-9e21-0d6f8a1b2c3d",
+                outboundAgentId: "7f3c2a10-5b4e-4c8d-9e21-0d6f8a1b2c3d",
+                inboundAgentVersion: 1,
+                outboundAgentVersion: 1,
+                areaCode: 415,
+                nickname: "Main Support Line",
+                inboundWebhookUrl: "inboundWebhookUrl",
+                lastModificationTimestamp: 1794053880000,
+                id: "5e8f1a2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b",
+                authState: "authenticated",
+                authStateMessage: "authStateMessage",
+                lastAuthCheck: "2026-11-07T12:18:00Z",
+                trunkDirection: "both",
+                sipAddress: "northwind.pstn.twilio.com",
+                sipTransport: "auto",
+                allowedAddresses: "0.0.0.0",
+            },
+            meta: {
+                timestamp: "2026-11-07T12:18:00Z",
+                requestId: "3b9f6c2d-1e4a-4f8b-9c7d-5a2e8b1f0d6c",
+                organizationId: "organizationId",
             },
         };
         server
             .mockEndpoint()
-            .post("/v1/telephony/import")
+            .post("/v1/phone-numbers/import")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
@@ -28,28 +52,83 @@ describe("TelephonyClient", () => {
             .build();
 
         const response = await client.telephony.importNumber({
-            phone_number: "+14157774444",
-            termination_uri: "sip.uk.didlogic.net",
+            phoneNumber: "+14157774444",
+            terminationUri: "northwind.pstn.twilio.com",
+            sipAuthUsername: "93329",
+            sipAuthPassword: "@@DidlogicSip00@@",
         });
         expect(response).toEqual({
             data: {
-                phone_number: "phone_number",
-                inbound_sip_trunk_id: "inbound_sip_trunk_id",
-                outbound_sip_trunk_id: "outbound_sip_trunk_id",
-                auth_state: "authenticated",
-                auth_state_message: "auth_state_message",
+                phoneNumber: "+14157774444",
+                phoneNumberType: "twilio",
+                phoneNumberPretty: "+1 (415) 777-4444",
+                inboundAgentId: "7f3c2a10-5b4e-4c8d-9e21-0d6f8a1b2c3d",
+                outboundAgentId: "7f3c2a10-5b4e-4c8d-9e21-0d6f8a1b2c3d",
+                inboundAgentVersion: 1,
+                outboundAgentVersion: 1,
+                areaCode: 415,
+                nickname: "Main Support Line",
+                inboundWebhookUrl: "inboundWebhookUrl",
+                lastModificationTimestamp: 1794053880000,
+                id: "5e8f1a2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b",
+                authState: "authenticated",
+                authStateMessage: "authStateMessage",
+                lastAuthCheck: "2026-11-07T12:18:00Z",
+                trunkDirection: "both",
+                sipAddress: "northwind.pstn.twilio.com",
+                sipTransport: "auto",
+                allowedAddresses: "0.0.0.0",
+            },
+            meta: {
+                timestamp: "2026-11-07T12:18:00Z",
+                requestId: "3b9f6c2d-1e4a-4f8b-9c7d-5a2e8b1f0d6c",
+                organizationId: "organizationId",
             },
         });
     });
 
     test("importNumber (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
-        const rawRequestBody = { phone_number: "phone_number", termination_uri: "termination_uri" };
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = {
+            phoneNumber: "phoneNumber",
+            terminationUri: "terminationUri",
+            sipAuthUsername: "sipAuthUsername",
+            sipAuthPassword: "sipAuthPassword",
+        };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
-            .post("/v1/telephony/import")
+            .post("/v1/phone-numbers/import")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(400)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.telephony.importNumber({
+                phoneNumber: "phoneNumber",
+                terminationUri: "terminationUri",
+                sipAuthUsername: "sipAuthUsername",
+                sipAuthPassword: "sipAuthPassword",
+            });
+        }).rejects.toThrow(OrtaVox.BadRequestError);
+    });
+
+    test("importNumber (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = {
+            phoneNumber: "phoneNumber",
+            terminationUri: "terminationUri",
+            sipAuthUsername: "sipAuthUsername",
+            sipAuthPassword: "sipAuthPassword",
+        };
+        const rawResponseBody = { error: { code: "UNAUTHORIZED", message: "message" }, meta: {} };
+        server
+            .mockEndpoint()
+            .post("/v1/phone-numbers/import")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -58,20 +137,56 @@ describe("TelephonyClient", () => {
 
         await expect(async () => {
             return await client.telephony.importNumber({
-                phone_number: "phone_number",
-                termination_uri: "termination_uri",
+                phoneNumber: "phoneNumber",
+                terminationUri: "terminationUri",
+                sipAuthUsername: "sipAuthUsername",
+                sipAuthPassword: "sipAuthPassword",
             });
         }).rejects.toThrow(OrtaVox.UnauthorizedError);
     });
 
-    test("importNumber (3)", async () => {
+    test("importNumber (4)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
-        const rawRequestBody = { phone_number: "phone_number", termination_uri: "termination_uri" };
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = {
+            phoneNumber: "phoneNumber",
+            terminationUri: "terminationUri",
+            sipAuthUsername: "sipAuthUsername",
+            sipAuthPassword: "sipAuthPassword",
+        };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
-            .post("/v1/telephony/import")
+            .post("/v1/phone-numbers/import")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(404)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.telephony.importNumber({
+                phoneNumber: "phoneNumber",
+                terminationUri: "terminationUri",
+                sipAuthUsername: "sipAuthUsername",
+                sipAuthPassword: "sipAuthPassword",
+            });
+        }).rejects.toThrow(OrtaVox.NotFoundError);
+    });
+
+    test("importNumber (5)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = {
+            phoneNumber: "phoneNumber",
+            terminationUri: "terminationUri",
+            sipAuthUsername: "sipAuthUsername",
+            sipAuthPassword: "sipAuthPassword",
+        };
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/v1/phone-numbers/import")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(409)
@@ -80,60 +195,217 @@ describe("TelephonyClient", () => {
 
         await expect(async () => {
             return await client.telephony.importNumber({
-                phone_number: "phone_number",
-                termination_uri: "termination_uri",
+                phoneNumber: "phoneNumber",
+                terminationUri: "terminationUri",
+                sipAuthUsername: "sipAuthUsername",
+                sipAuthPassword: "sipAuthPassword",
             });
         }).rejects.toThrow(OrtaVox.ConflictError);
     });
 
+    test("importNumber (6)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = {
+            phoneNumber: "phoneNumber",
+            terminationUri: "terminationUri",
+            sipAuthUsername: "sipAuthUsername",
+            sipAuthPassword: "sipAuthPassword",
+        };
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/v1/phone-numbers/import")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(429)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.telephony.importNumber({
+                phoneNumber: "phoneNumber",
+                terminationUri: "terminationUri",
+                sipAuthUsername: "sipAuthUsername",
+                sipAuthPassword: "sipAuthPassword",
+            });
+        }).rejects.toThrow(OrtaVox.TooManyRequestsError);
+    });
+
     test("listNumbers (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
 
-        server.mockEndpoint().get("/v1/telephony/numbers").respondWith().statusCode(200).build();
+        const rawResponseBody = {
+            data: [
+                {
+                    phoneNumber: "+14157774444",
+                    phoneNumberType: "twilio",
+                    phoneNumberPretty: "+1 (415) 777-4444",
+                    inboundAgentId: "7f3c2a10-5b4e-4c8d-9e21-0d6f8a1b2c3d",
+                    outboundAgentId: "7f3c2a10-5b4e-4c8d-9e21-0d6f8a1b2c3d",
+                    inboundAgentVersion: 1,
+                    outboundAgentVersion: 1,
+                    areaCode: 415,
+                    nickname: "Main Support Line",
+                    inboundWebhookUrl: "inboundWebhookUrl",
+                    lastModificationTimestamp: 1794053880000,
+                    id: "5e8f1a2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b",
+                    authState: "authenticated",
+                    authStateMessage: "authStateMessage",
+                    lastAuthCheck: "2026-11-07T12:18:00Z",
+                    trunkDirection: "both",
+                    sipAddress: "northwind.pstn.twilio.com",
+                    sipTransport: "auto",
+                    allowedAddresses: "0.0.0.0",
+                },
+            ],
+            meta: {
+                timestamp: "2026-11-07T12:25:00Z",
+                requestId: "3b9f6c2d-1e4a-4f8b-9c7d-5a2e8b1f0d6c",
+                organizationId: "organizationId",
+            },
+        };
+        server.mockEndpoint().get("/v1/phone-numbers").respondWith().statusCode(200).jsonBody(rawResponseBody).build();
 
         const response = await client.telephony.listNumbers();
-        expect(response).toEqual(undefined);
+        expect(response).toEqual({
+            data: [
+                {
+                    phoneNumber: "+14157774444",
+                    phoneNumberType: "twilio",
+                    phoneNumberPretty: "+1 (415) 777-4444",
+                    inboundAgentId: "7f3c2a10-5b4e-4c8d-9e21-0d6f8a1b2c3d",
+                    outboundAgentId: "7f3c2a10-5b4e-4c8d-9e21-0d6f8a1b2c3d",
+                    inboundAgentVersion: 1,
+                    outboundAgentVersion: 1,
+                    areaCode: 415,
+                    nickname: "Main Support Line",
+                    inboundWebhookUrl: "inboundWebhookUrl",
+                    lastModificationTimestamp: 1794053880000,
+                    id: "5e8f1a2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b",
+                    authState: "authenticated",
+                    authStateMessage: "authStateMessage",
+                    lastAuthCheck: "2026-11-07T12:18:00Z",
+                    trunkDirection: "both",
+                    sipAddress: "northwind.pstn.twilio.com",
+                    sipTransport: "auto",
+                    allowedAddresses: "0.0.0.0",
+                },
+            ],
+            meta: {
+                timestamp: "2026-11-07T12:25:00Z",
+                requestId: "3b9f6c2d-1e4a-4f8b-9c7d-5a2e8b1f0d6c",
+                organizationId: "organizationId",
+            },
+        });
     });
 
     test("listNumbers (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
 
-        const rawResponseBody = { key: "value" };
-        server
-            .mockEndpoint()
-            .get("/v1/telephony/numbers")
-            .respondWith()
-            .statusCode(401)
-            .jsonBody(rawResponseBody)
-            .build();
+        const rawResponseBody = { error: { code: "UNAUTHORIZED", message: "message" }, meta: {} };
+        server.mockEndpoint().get("/v1/phone-numbers").respondWith().statusCode(401).jsonBody(rawResponseBody).build();
 
         await expect(async () => {
             return await client.telephony.listNumbers();
         }).rejects.toThrow(OrtaVox.UnauthorizedError);
     });
 
+    test("listNumbers (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server.mockEndpoint().get("/v1/phone-numbers").respondWith().statusCode(429).jsonBody(rawResponseBody).build();
+
+        await expect(async () => {
+            return await client.telephony.listNumbers();
+        }).rejects.toThrow(OrtaVox.TooManyRequestsError);
+    });
+
     test("getNumber (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
 
-        server.mockEndpoint().get("/v1/telephony/numbers/%2B14157774444").respondWith().statusCode(200).build();
+        const rawResponseBody = {
+            data: {
+                phoneNumber: "+14157774444",
+                phoneNumberType: "twilio",
+                phoneNumberPretty: "+1 (415) 777-4444",
+                inboundAgentId: "7f3c2a10-5b4e-4c8d-9e21-0d6f8a1b2c3d",
+                outboundAgentId: "7f3c2a10-5b4e-4c8d-9e21-0d6f8a1b2c3d",
+                inboundAgentVersion: 1,
+                outboundAgentVersion: 1,
+                areaCode: 415,
+                nickname: "Main Support Line",
+                inboundWebhookUrl: "inboundWebhookUrl",
+                lastModificationTimestamp: 1794053880000,
+                id: "5e8f1a2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b",
+                authState: "authenticated",
+                authStateMessage: "authStateMessage",
+                lastAuthCheck: "2026-11-07T12:18:00Z",
+                trunkDirection: "both",
+                sipAddress: "northwind.pstn.twilio.com",
+                sipTransport: "auto",
+                allowedAddresses: "0.0.0.0",
+            },
+            meta: {
+                timestamp: "2026-11-07T12:25:00Z",
+                requestId: "3b9f6c2d-1e4a-4f8b-9c7d-5a2e8b1f0d6c",
+                organizationId: "organizationId",
+            },
+        };
+        server
+            .mockEndpoint()
+            .get("/v1/phone-numbers/id")
+            .respondWith()
+            .statusCode(200)
+            .jsonBody(rawResponseBody)
+            .build();
 
         const response = await client.telephony.getNumber({
-            phoneNumber: "+14157774444",
+            id: "id",
         });
-        expect(response).toEqual(undefined);
+        expect(response).toEqual({
+            data: {
+                phoneNumber: "+14157774444",
+                phoneNumberType: "twilio",
+                phoneNumberPretty: "+1 (415) 777-4444",
+                inboundAgentId: "7f3c2a10-5b4e-4c8d-9e21-0d6f8a1b2c3d",
+                outboundAgentId: "7f3c2a10-5b4e-4c8d-9e21-0d6f8a1b2c3d",
+                inboundAgentVersion: 1,
+                outboundAgentVersion: 1,
+                areaCode: 415,
+                nickname: "Main Support Line",
+                inboundWebhookUrl: "inboundWebhookUrl",
+                lastModificationTimestamp: 1794053880000,
+                id: "5e8f1a2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b",
+                authState: "authenticated",
+                authStateMessage: "authStateMessage",
+                lastAuthCheck: "2026-11-07T12:18:00Z",
+                trunkDirection: "both",
+                sipAddress: "northwind.pstn.twilio.com",
+                sipTransport: "auto",
+                allowedAddresses: "0.0.0.0",
+            },
+            meta: {
+                timestamp: "2026-11-07T12:25:00Z",
+                requestId: "3b9f6c2d-1e4a-4f8b-9c7d-5a2e8b1f0d6c",
+                organizationId: "organizationId",
+            },
+        });
     });
 
     test("getNumber (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
 
-        const rawResponseBody = { key: "value" };
+        const rawResponseBody = { error: { code: "UNAUTHORIZED", message: "message" }, meta: {} };
         server
             .mockEndpoint()
-            .get("/v1/telephony/numbers/phoneNumber")
+            .get("/v1/phone-numbers/id")
             .respondWith()
             .statusCode(401)
             .jsonBody(rawResponseBody)
@@ -141,19 +413,19 @@ describe("TelephonyClient", () => {
 
         await expect(async () => {
             return await client.telephony.getNumber({
-                phoneNumber: "phoneNumber",
+                id: "id",
             });
         }).rejects.toThrow(OrtaVox.UnauthorizedError);
     });
 
     test("getNumber (3)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
-            .get("/v1/telephony/numbers/phoneNumber")
+            .get("/v1/phone-numbers/id")
             .respondWith()
             .statusCode(404)
             .jsonBody(rawResponseBody)
@@ -161,31 +433,70 @@ describe("TelephonyClient", () => {
 
         await expect(async () => {
             return await client.telephony.getNumber({
-                phoneNumber: "phoneNumber",
+                id: "id",
             });
         }).rejects.toThrow(OrtaVox.NotFoundError);
     });
 
-    test("deleteNumber (1)", async () => {
+    test("getNumber (4)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
-
-        server.mockEndpoint().delete("/v1/telephony/numbers/%2B14157774444").respondWith().statusCode(200).build();
-
-        const response = await client.telephony.deleteNumber({
-            phoneNumber: "+14157774444",
-        });
-        expect(response).toEqual(undefined);
-    });
-
-    test("deleteNumber (2)", async () => {
-        const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
-            .delete("/v1/telephony/numbers/phoneNumber")
+            .get("/v1/phone-numbers/id")
+            .respondWith()
+            .statusCode(429)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.telephony.getNumber({
+                id: "id",
+            });
+        }).rejects.toThrow(OrtaVox.TooManyRequestsError);
+    });
+
+    test("deleteNumber (1)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+
+        const rawResponseBody = {
+            meta: {
+                timestamp: "2026-11-07T12:25:00Z",
+                requestId: "3b9f6c2d-1e4a-4f8b-9c7d-5a2e8b1f0d6c",
+                organizationId: "organizationId",
+            },
+        };
+        server
+            .mockEndpoint()
+            .delete("/v1/phone-numbers/id")
+            .respondWith()
+            .statusCode(200)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        const response = await client.telephony.deleteNumber({
+            id: "id",
+        });
+        expect(response).toEqual({
+            meta: {
+                timestamp: "2026-11-07T12:25:00Z",
+                requestId: "3b9f6c2d-1e4a-4f8b-9c7d-5a2e8b1f0d6c",
+                organizationId: "organizationId",
+            },
+        });
+    });
+
+    test("deleteNumber (2)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+
+        const rawResponseBody = { error: { code: "UNAUTHORIZED", message: "message" }, meta: {} };
+        server
+            .mockEndpoint()
+            .delete("/v1/phone-numbers/id")
             .respondWith()
             .statusCode(401)
             .jsonBody(rawResponseBody)
@@ -193,19 +504,19 @@ describe("TelephonyClient", () => {
 
         await expect(async () => {
             return await client.telephony.deleteNumber({
-                phoneNumber: "phoneNumber",
+                id: "id",
             });
         }).rejects.toThrow(OrtaVox.UnauthorizedError);
     });
 
     test("deleteNumber (3)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
-            .delete("/v1/telephony/numbers/phoneNumber")
+            .delete("/v1/phone-numbers/id")
             .respondWith()
             .statusCode(404)
             .jsonBody(rawResponseBody)
@@ -213,38 +524,134 @@ describe("TelephonyClient", () => {
 
         await expect(async () => {
             return await client.telephony.deleteNumber({
-                phoneNumber: "phoneNumber",
+                id: "id",
             });
         }).rejects.toThrow(OrtaVox.NotFoundError);
     });
 
-    test("updateNumber (1)", async () => {
+    test("deleteNumber (4)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
-        const rawRequestBody = {};
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
 
+        const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
-            .patch("/v1/telephony/numbers/%2B14157774444")
+            .delete("/v1/phone-numbers/id")
+            .respondWith()
+            .statusCode(429)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.telephony.deleteNumber({
+                id: "id",
+            });
+        }).rejects.toThrow(OrtaVox.TooManyRequestsError);
+    });
+
+    test("updateNumber (1)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = {
+            data: {
+                phoneNumber: "+14157774444",
+                phoneNumberType: "twilio",
+                phoneNumberPretty: "+1 (415) 777-4444",
+                inboundAgentId: "7f3c2a10-5b4e-4c8d-9e21-0d6f8a1b2c3d",
+                outboundAgentId: "7f3c2a10-5b4e-4c8d-9e21-0d6f8a1b2c3d",
+                inboundAgentVersion: 1,
+                outboundAgentVersion: 1,
+                areaCode: 415,
+                nickname: "Main Support Line",
+                inboundWebhookUrl: "https://example.com/webhooks/ortavox",
+                lastModificationTimestamp: 1794054300000,
+                id: "5e8f1a2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b",
+                authState: "authenticated",
+                authStateMessage: "authStateMessage",
+                lastAuthCheck: "2026-11-07T12:18:00Z",
+                trunkDirection: "both",
+                sipAddress: "northwind.pstn.twilio.com",
+                sipTransport: "auto",
+                allowedAddresses: "0.0.0.0",
+            },
+            meta: {
+                timestamp: "2026-11-07T12:25:00Z",
+                requestId: "3b9f6c2d-1e4a-4f8b-9c7d-5a2e8b1f0d6c",
+                organizationId: "organizationId",
+            },
+        };
+        server
+            .mockEndpoint()
+            .patch("/v1/phone-numbers/id")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
+            .jsonBody(rawResponseBody)
             .build();
 
         const response = await client.telephony.updateNumber({
-            phoneNumber: "+14157774444",
+            id: "id",
         });
-        expect(response).toEqual(undefined);
+        expect(response).toEqual({
+            data: {
+                phoneNumber: "+14157774444",
+                phoneNumberType: "twilio",
+                phoneNumberPretty: "+1 (415) 777-4444",
+                inboundAgentId: "7f3c2a10-5b4e-4c8d-9e21-0d6f8a1b2c3d",
+                outboundAgentId: "7f3c2a10-5b4e-4c8d-9e21-0d6f8a1b2c3d",
+                inboundAgentVersion: 1,
+                outboundAgentVersion: 1,
+                areaCode: 415,
+                nickname: "Main Support Line",
+                inboundWebhookUrl: "https://example.com/webhooks/ortavox",
+                lastModificationTimestamp: 1794054300000,
+                id: "5e8f1a2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b",
+                authState: "authenticated",
+                authStateMessage: "authStateMessage",
+                lastAuthCheck: "2026-11-07T12:18:00Z",
+                trunkDirection: "both",
+                sipAddress: "northwind.pstn.twilio.com",
+                sipTransport: "auto",
+                allowedAddresses: "0.0.0.0",
+            },
+            meta: {
+                timestamp: "2026-11-07T12:25:00Z",
+                requestId: "3b9f6c2d-1e4a-4f8b-9c7d-5a2e8b1f0d6c",
+                organizationId: "organizationId",
+            },
+        });
     });
 
     test("updateNumber (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
         const rawRequestBody = {};
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
-            .patch("/v1/telephony/numbers/phoneNumber")
+            .patch("/v1/phone-numbers/id")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(400)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.telephony.updateNumber({
+                id: "id",
+            });
+        }).rejects.toThrow(OrtaVox.BadRequestError);
+    });
+
+    test("updateNumber (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { error: { code: "UNAUTHORIZED", message: "message" }, meta: {} };
+        server
+            .mockEndpoint()
+            .patch("/v1/phone-numbers/id")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(401)
@@ -253,19 +660,19 @@ describe("TelephonyClient", () => {
 
         await expect(async () => {
             return await client.telephony.updateNumber({
-                phoneNumber: "phoneNumber",
+                id: "id",
             });
         }).rejects.toThrow(OrtaVox.UnauthorizedError);
     });
 
-    test("updateNumber (3)", async () => {
+    test("updateNumber (4)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
         const rawRequestBody = {};
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
-            .patch("/v1/telephony/numbers/phoneNumber")
+            .patch("/v1/phone-numbers/id")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(404)
@@ -274,8 +681,29 @@ describe("TelephonyClient", () => {
 
         await expect(async () => {
             return await client.telephony.updateNumber({
-                phoneNumber: "phoneNumber",
+                id: "id",
             });
         }).rejects.toThrow(OrtaVox.NotFoundError);
+    });
+
+    test("updateNumber (5)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .patch("/v1/phone-numbers/id")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(429)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.telephony.updateNumber({
+                id: "id",
+            });
+        }).rejects.toThrow(OrtaVox.TooManyRequestsError);
     });
 });

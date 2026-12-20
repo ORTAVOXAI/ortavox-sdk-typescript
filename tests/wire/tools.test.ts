@@ -5,38 +5,157 @@ import { OrtaVoxClient } from "../../src/Client";
 import { mockServerPool } from "../mock-server/MockServerPool";
 
 describe("ToolsClient", () => {
-    test("list", async () => {
+    test("list (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
 
-        const rawResponseBody = { data: [{}] };
+        const rawResponseBody = {
+            data: [
+                {
+                    id: "3c8575ef-3d01-4c61-8434-91723afa0607",
+                    type: "transfer_call",
+                    createdAt: "2026-11-07T12:25:00Z",
+                    updatedAt: "2026-11-07T12:25:00Z",
+                    tool: {
+                        name: "transfer_to_human",
+                        description:
+                            "Transfer the caller to a human support agent when they ask for one or the issue cannot be solved.",
+                        configuration: { destinationNumber: "+14155550142", transferType: "cold" },
+                    },
+                },
+                {
+                    id: "780d835b-19ec-47b2-89fc-c3c76a8f095e",
+                    type: "api",
+                    createdAt: "2026-11-07T12:18:00Z",
+                    updatedAt: "2026-11-07T12:18:00Z",
+                    tool: {
+                        name: "lookup_order",
+                        description: "Look up the status of a Northwind Bikes order by order number.",
+                        url: "https://api.northwindbikes.example/orders/{{order_number}}",
+                        method: "GET",
+                        headers: { "x-api-key": "••••" },
+                        parameters: {
+                            type: "object",
+                            properties: {
+                                order_number: {
+                                    type: "string",
+                                    description: "The order number the caller reads out, for example NWB-10422.",
+                                },
+                            },
+                            required: ["order_number"],
+                        },
+                    },
+                },
+            ],
+        };
         server.mockEndpoint().get("/v1/tools").respondWith().statusCode(200).jsonBody(rawResponseBody).build();
 
         const response = await client.tools.list();
         expect(response).toEqual({
-            data: [{}],
+            data: [
+                {
+                    id: "3c8575ef-3d01-4c61-8434-91723afa0607",
+                    type: "transfer_call",
+                    createdAt: "2026-11-07T12:25:00Z",
+                    updatedAt: "2026-11-07T12:25:00Z",
+                    tool: {
+                        name: "transfer_to_human",
+                        description:
+                            "Transfer the caller to a human support agent when they ask for one or the issue cannot be solved.",
+                        configuration: {
+                            destinationNumber: "+14155550142",
+                            transferType: "cold",
+                        },
+                    },
+                },
+                {
+                    id: "780d835b-19ec-47b2-89fc-c3c76a8f095e",
+                    type: "api",
+                    createdAt: "2026-11-07T12:18:00Z",
+                    updatedAt: "2026-11-07T12:18:00Z",
+                    tool: {
+                        name: "lookup_order",
+                        description: "Look up the status of a Northwind Bikes order by order number.",
+                        url: "https://api.northwindbikes.example/orders/{{order_number}}",
+                        method: "GET",
+                        headers: {
+                            "x-api-key": "\u2022\u2022\u2022\u2022",
+                        },
+                        parameters: {
+                            type: "object",
+                            properties: {
+                                order_number: {
+                                    type: "string",
+                                    description: "The order number the caller reads out, for example NWB-10422.",
+                                },
+                            },
+                            required: ["order_number"],
+                        },
+                    },
+                },
+            ],
         });
+    });
+
+    test("list (2)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+
+        const rawResponseBody = { error: { code: "UNAUTHORIZED", message: "message" }, meta: {} };
+        server.mockEndpoint().get("/v1/tools").respondWith().statusCode(401).jsonBody(rawResponseBody).build();
+
+        await expect(async () => {
+            return await client.tools.list();
+        }).rejects.toThrow(OrtaVox.UnauthorizedError);
+    });
+
+    test("list (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server.mockEndpoint().get("/v1/tools").respondWith().statusCode(429).jsonBody(rawResponseBody).build();
+
+        await expect(async () => {
+            return await client.tools.list();
+        }).rejects.toThrow(OrtaVox.TooManyRequestsError);
     });
 
     test("create (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
-        const rawRequestBody = { name: "API request", type: "end_call" };
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = { name: "API request", type: "api" };
         const rawResponseBody = {
             data: {
-                id: "id",
-                type: "end_call",
-                createdAt: "2024-01-15T09:30:00Z",
-                updatedAt: "2024-01-15T09:30:00Z",
+                id: "780d835b-19ec-47b2-89fc-c3c76a8f095e",
+                type: "api",
+                createdAt: "2026-11-07T12:18:00Z",
+                updatedAt: "2026-11-07T12:18:00Z",
                 tool: {
-                    type: "end_call",
-                    name: "name",
-                    description: "description",
-                    parameters: { key: "value" },
-                    url: "url",
-                    method: "method",
-                    headers: { key: "value" },
-                    goodbye_message: "goodbye_message",
+                    name: "lookup_order",
+                    description: "Look up the status of a Northwind Bikes order by order number.",
+                    type: "api",
+                    url: "https://api.northwindbikes.example/orders/{{order_number}}",
+                    method: "GET",
+                    headers: { "x-api-key": "••••" },
+                    parameters: {
+                        type: "object",
+                        properties: {
+                            order_number: {
+                                type: "string",
+                                description: "The order number the caller reads out, for example NWB-10422.",
+                            },
+                        },
+                        required: ["order_number"],
+                    },
+                    goodbyeMessage: "goodbyeMessage",
+                    metadata: { key: "value" },
+                },
+                metadata: {
+                    spreadsheetId: "spreadsheetId",
+                    range: "range",
+                    calendarId: "calendarId",
+                    timeZone: "timeZone",
                 },
             },
         };
@@ -51,27 +170,43 @@ describe("ToolsClient", () => {
 
         const response = await client.tools.create({
             name: "API request",
-            type: "end_call",
+            type: "api",
         });
         expect(response).toEqual({
             data: {
-                id: "id",
-                type: "end_call",
-                createdAt: "2024-01-15T09:30:00Z",
-                updatedAt: "2024-01-15T09:30:00Z",
+                id: "780d835b-19ec-47b2-89fc-c3c76a8f095e",
+                type: "api",
+                createdAt: "2026-11-07T12:18:00Z",
+                updatedAt: "2026-11-07T12:18:00Z",
                 tool: {
-                    type: "end_call",
-                    name: "name",
-                    description: "description",
-                    parameters: {
-                        key: "value",
-                    },
-                    url: "url",
-                    method: "method",
+                    name: "lookup_order",
+                    description: "Look up the status of a Northwind Bikes order by order number.",
+                    type: "api",
+                    url: "https://api.northwindbikes.example/orders/{{order_number}}",
+                    method: "GET",
                     headers: {
+                        "x-api-key": "\u2022\u2022\u2022\u2022",
+                    },
+                    parameters: {
+                        type: "object",
+                        properties: {
+                            order_number: {
+                                type: "string",
+                                description: "The order number the caller reads out, for example NWB-10422.",
+                            },
+                        },
+                        required: ["order_number"],
+                    },
+                    goodbyeMessage: "goodbyeMessage",
+                    metadata: {
                         key: "value",
                     },
-                    goodbye_message: "goodbye_message",
+                },
+                metadata: {
+                    spreadsheetId: "spreadsheetId",
+                    range: "range",
+                    calendarId: "calendarId",
+                    timeZone: "timeZone",
                 },
             },
         });
@@ -79,8 +214,8 @@ describe("ToolsClient", () => {
 
     test("create (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
-        const rawRequestBody = { name: "name", type: "end_call" };
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = { name: "name", type: "api" };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
@@ -94,30 +229,90 @@ describe("ToolsClient", () => {
         await expect(async () => {
             return await client.tools.create({
                 name: "name",
-                type: "end_call",
+                type: "api",
             });
         }).rejects.toThrow(OrtaVox.BadRequestError);
     });
 
+    test("create (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = { name: "name", type: "api" };
+        const rawResponseBody = { error: { code: "UNAUTHORIZED", message: "message" }, meta: {} };
+        server
+            .mockEndpoint()
+            .post("/v1/tools")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(401)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.tools.create({
+                name: "name",
+                type: "api",
+            });
+        }).rejects.toThrow(OrtaVox.UnauthorizedError);
+    });
+
+    test("create (4)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = { name: "name", type: "api" };
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/v1/tools")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(429)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.tools.create({
+                name: "name",
+                type: "api",
+            });
+        }).rejects.toThrow(OrtaVox.TooManyRequestsError);
+    });
+
     test("get (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
 
         const rawResponseBody = {
             data: {
-                id: "id",
-                type: "end_call",
-                createdAt: "2024-01-15T09:30:00Z",
-                updatedAt: "2024-01-15T09:30:00Z",
+                id: "780d835b-19ec-47b2-89fc-c3c76a8f095e",
+                type: "api",
+                createdAt: "2026-11-07T12:18:00Z",
+                updatedAt: "2026-11-07T12:18:00Z",
                 tool: {
-                    type: "end_call",
-                    name: "name",
-                    description: "description",
-                    parameters: { key: "value" },
-                    url: "url",
-                    method: "method",
-                    headers: { key: "value" },
-                    goodbye_message: "goodbye_message",
+                    name: "lookup_order",
+                    description: "Look up the status of a Northwind Bikes order by order number.",
+                    type: "type",
+                    url: "https://api.northwindbikes.example/orders/{{order_number}}",
+                    method: "GET",
+                    headers: { "x-api-key": "••••" },
+                    parameters: {
+                        type: "object",
+                        properties: {
+                            order_number: {
+                                type: "string",
+                                description: "The order number the caller reads out, for example NWB-10422.",
+                            },
+                        },
+                        required: ["order_number"],
+                    },
+                    goodbyeMessage: "goodbyeMessage",
+                    metadata: { key: "value" },
+                },
+                metadata: {
+                    spreadsheetId: "spreadsheetId",
+                    range: "range",
+                    calendarId: "calendarId",
+                    timeZone: "timeZone",
                 },
             },
         };
@@ -128,23 +323,39 @@ describe("ToolsClient", () => {
         });
         expect(response).toEqual({
             data: {
-                id: "id",
-                type: "end_call",
-                createdAt: "2024-01-15T09:30:00Z",
-                updatedAt: "2024-01-15T09:30:00Z",
+                id: "780d835b-19ec-47b2-89fc-c3c76a8f095e",
+                type: "api",
+                createdAt: "2026-11-07T12:18:00Z",
+                updatedAt: "2026-11-07T12:18:00Z",
                 tool: {
-                    type: "end_call",
-                    name: "name",
-                    description: "description",
-                    parameters: {
-                        key: "value",
-                    },
-                    url: "url",
-                    method: "method",
+                    name: "lookup_order",
+                    description: "Look up the status of a Northwind Bikes order by order number.",
+                    type: "type",
+                    url: "https://api.northwindbikes.example/orders/{{order_number}}",
+                    method: "GET",
                     headers: {
+                        "x-api-key": "\u2022\u2022\u2022\u2022",
+                    },
+                    parameters: {
+                        type: "object",
+                        properties: {
+                            order_number: {
+                                type: "string",
+                                description: "The order number the caller reads out, for example NWB-10422.",
+                            },
+                        },
+                        required: ["order_number"],
+                    },
+                    goodbyeMessage: "goodbyeMessage",
+                    metadata: {
                         key: "value",
                     },
-                    goodbye_message: "goodbye_message",
+                },
+                metadata: {
+                    spreadsheetId: "spreadsheetId",
+                    range: "range",
+                    calendarId: "calendarId",
+                    timeZone: "timeZone",
                 },
             },
         });
@@ -152,7 +363,21 @@ describe("ToolsClient", () => {
 
     test("get (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+
+        const rawResponseBody = { error: { code: "UNAUTHORIZED", message: "message" }, meta: {} };
+        server.mockEndpoint().get("/v1/tools/id").respondWith().statusCode(401).jsonBody(rawResponseBody).build();
+
+        await expect(async () => {
+            return await client.tools.get({
+                id: "id",
+            });
+        }).rejects.toThrow(OrtaVox.UnauthorizedError);
+    });
+
+    test("get (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server.mockEndpoint().get("/v1/tools/id").respondWith().statusCode(404).jsonBody(rawResponseBody).build();
@@ -164,25 +389,55 @@ describe("ToolsClient", () => {
         }).rejects.toThrow(OrtaVox.NotFoundError);
     });
 
+    test("get (4)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server.mockEndpoint().get("/v1/tools/id").respondWith().statusCode(429).jsonBody(rawResponseBody).build();
+
+        await expect(async () => {
+            return await client.tools.get({
+                id: "id",
+            });
+        }).rejects.toThrow(OrtaVox.TooManyRequestsError);
+    });
+
     test("update (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
         const rawRequestBody = {};
         const rawResponseBody = {
             data: {
-                id: "id",
-                type: "end_call",
-                createdAt: "2024-01-15T09:30:00Z",
-                updatedAt: "2024-01-15T09:30:00Z",
+                id: "780d835b-19ec-47b2-89fc-c3c76a8f095e",
+                type: "api",
+                createdAt: "2026-11-07T12:18:00Z",
+                updatedAt: "2026-11-07T12:25:00Z",
                 tool: {
-                    type: "end_call",
-                    name: "name",
-                    description: "description",
-                    parameters: { key: "value" },
-                    url: "url",
-                    method: "method",
-                    headers: { key: "value" },
-                    goodbye_message: "goodbye_message",
+                    name: "lookup_order",
+                    description: "Look up the status of a Northwind Bikes order by order number.",
+                    type: "type",
+                    url: "https://api.northwindbikes.example/orders/{{order_number}}",
+                    method: "GET",
+                    headers: { "x-api-key": "••••" },
+                    parameters: {
+                        type: "object",
+                        properties: {
+                            order_number: {
+                                type: "string",
+                                description: "The order number the caller reads out, for example NWB-10422.",
+                            },
+                        },
+                        required: ["order_number"],
+                    },
+                    goodbyeMessage: "goodbyeMessage",
+                    metadata: { key: "value" },
+                },
+                metadata: {
+                    spreadsheetId: "spreadsheetId",
+                    range: "range",
+                    calendarId: "calendarId",
+                    timeZone: "timeZone",
                 },
             },
         };
@@ -200,23 +455,39 @@ describe("ToolsClient", () => {
         });
         expect(response).toEqual({
             data: {
-                id: "id",
-                type: "end_call",
-                createdAt: "2024-01-15T09:30:00Z",
-                updatedAt: "2024-01-15T09:30:00Z",
+                id: "780d835b-19ec-47b2-89fc-c3c76a8f095e",
+                type: "api",
+                createdAt: "2026-11-07T12:18:00Z",
+                updatedAt: "2026-11-07T12:25:00Z",
                 tool: {
-                    type: "end_call",
-                    name: "name",
-                    description: "description",
-                    parameters: {
-                        key: "value",
-                    },
-                    url: "url",
-                    method: "method",
+                    name: "lookup_order",
+                    description: "Look up the status of a Northwind Bikes order by order number.",
+                    type: "type",
+                    url: "https://api.northwindbikes.example/orders/{{order_number}}",
+                    method: "GET",
                     headers: {
+                        "x-api-key": "\u2022\u2022\u2022\u2022",
+                    },
+                    parameters: {
+                        type: "object",
+                        properties: {
+                            order_number: {
+                                type: "string",
+                                description: "The order number the caller reads out, for example NWB-10422.",
+                            },
+                        },
+                        required: ["order_number"],
+                    },
+                    goodbyeMessage: "goodbyeMessage",
+                    metadata: {
                         key: "value",
                     },
-                    goodbye_message: "goodbye_message",
+                },
+                metadata: {
+                    spreadsheetId: "spreadsheetId",
+                    range: "range",
+                    calendarId: "calendarId",
+                    timeZone: "timeZone",
                 },
             },
         });
@@ -224,15 +495,15 @@ describe("ToolsClient", () => {
 
     test("update (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
         const rawRequestBody = {};
-        const rawResponseBody = { key: "value" };
+        const rawResponseBody = { error: { code: "UNAUTHORIZED", message: "message" }, meta: {} };
         server
             .mockEndpoint()
             .put("/v1/tools/id")
             .jsonBody(rawRequestBody)
             .respondWith()
-            .statusCode(400)
+            .statusCode(401)
             .jsonBody(rawResponseBody)
             .build();
 
@@ -240,12 +511,12 @@ describe("ToolsClient", () => {
             return await client.tools.update({
                 id: "id",
             });
-        }).rejects.toThrow(OrtaVox.BadRequestError);
+        }).rejects.toThrow(OrtaVox.UnauthorizedError);
     });
 
     test("update (3)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
         const rawRequestBody = {};
         const rawResponseBody = { key: "value" };
         server
@@ -264,35 +535,59 @@ describe("ToolsClient", () => {
         }).rejects.toThrow(OrtaVox.NotFoundError);
     });
 
+    test("update (4)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .put("/v1/tools/id")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(429)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.tools.update({
+                id: "id",
+            });
+        }).rejects.toThrow(OrtaVox.TooManyRequestsError);
+    });
+
     test("delete (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
 
-        server.mockEndpoint().delete("/v1/tools/id").respondWith().statusCode(200).build();
+        const rawResponseBody = { message: "Tool deleted successfully" };
+        server.mockEndpoint().delete("/v1/tools/id").respondWith().statusCode(200).jsonBody(rawResponseBody).build();
 
         const response = await client.tools.delete({
             id: "id",
         });
-        expect(response).toEqual(undefined);
+        expect(response).toEqual({
+            message: "Tool deleted successfully",
+        });
     });
 
     test("delete (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
 
-        const rawResponseBody = { key: "value" };
-        server.mockEndpoint().delete("/v1/tools/id").respondWith().statusCode(400).jsonBody(rawResponseBody).build();
+        const rawResponseBody = { error: { code: "UNAUTHORIZED", message: "message" }, meta: {} };
+        server.mockEndpoint().delete("/v1/tools/id").respondWith().statusCode(401).jsonBody(rawResponseBody).build();
 
         await expect(async () => {
             return await client.tools.delete({
                 id: "id",
             });
-        }).rejects.toThrow(OrtaVox.BadRequestError);
+        }).rejects.toThrow(OrtaVox.UnauthorizedError);
     });
 
     test("delete (3)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server.mockEndpoint().delete("/v1/tools/id").respondWith().statusCode(404).jsonBody(rawResponseBody).build();
@@ -302,5 +597,19 @@ describe("ToolsClient", () => {
                 id: "id",
             });
         }).rejects.toThrow(OrtaVox.NotFoundError);
+    });
+
+    test("delete (4)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server.mockEndpoint().delete("/v1/tools/id").respondWith().statusCode(429).jsonBody(rawResponseBody).build();
+
+        await expect(async () => {
+            return await client.tools.delete({
+                id: "id",
+            });
+        }).rejects.toThrow(OrtaVox.TooManyRequestsError);
     });
 });

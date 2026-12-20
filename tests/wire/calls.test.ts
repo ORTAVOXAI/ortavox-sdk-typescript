@@ -7,9 +7,26 @@ import { mockServerPool } from "../mock-server/MockServerPool";
 describe("CallsClient", () => {
     test("initiateWebCall (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
-        const rawRequestBody = { agent_id: "agent_id" };
-        const rawResponseBody = { data: { callId: "callId", roomName: "roomName", token: "token" } };
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = {
+            data: {
+                callId: "9d2e4f608a7b4c1db3e56f0a1c2d3e4f",
+                roomName: "web_call_9d2e4f608a7b4c1db3e56f0a1c2d3e4f",
+                conversationId: "9d2e4f608a7b4c1db3e56f0a1c2d3e4f",
+                status: "initiated",
+                roomToken:
+                    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ2aWRlbyI6eyJyb29tIjoid2ViX2NhbGxfOWQyZTRmNjAifX0...",
+                roomUrl: "wss://livekit.ortavox.ai",
+                createdAt: "2026-11-07T12:18:00Z",
+            },
+            meta: {
+                timestamp: "2026-11-07T12:18:00Z",
+                requestId: "3b9f6c2d-1e4a-4f8b-9c7d-5a2e8b1f0d6c",
+                organizationId: "c0a8012e-7d3b-4f6a-9b1c-2e5d8f7a6b4c",
+            },
+            subscriptionLimits: { concurrencyBlocked: false, concurrencyLimit: 5, remainingConcurrentCalls: 4 },
+        };
         server
             .mockEndpoint()
             .post("/v1/calls/web-call")
@@ -19,23 +36,55 @@ describe("CallsClient", () => {
             .jsonBody(rawResponseBody)
             .build();
 
-        const response = await client.calls.initiateWebCall({
-            agent_id: "agent_id",
-        });
+        const response = await client.calls.initiateWebCall();
         expect(response).toEqual({
             data: {
-                callId: "callId",
-                roomName: "roomName",
-                token: "token",
+                callId: "9d2e4f608a7b4c1db3e56f0a1c2d3e4f",
+                roomName: "web_call_9d2e4f608a7b4c1db3e56f0a1c2d3e4f",
+                conversationId: "9d2e4f608a7b4c1db3e56f0a1c2d3e4f",
+                status: "initiated",
+                roomToken:
+                    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ2aWRlbyI6eyJyb29tIjoid2ViX2NhbGxfOWQyZTRmNjAifX0...",
+                roomUrl: "wss://livekit.ortavox.ai",
+                createdAt: "2026-11-07T12:18:00Z",
+            },
+            meta: {
+                timestamp: "2026-11-07T12:18:00Z",
+                requestId: "3b9f6c2d-1e4a-4f8b-9c7d-5a2e8b1f0d6c",
+                organizationId: "c0a8012e-7d3b-4f6a-9b1c-2e5d8f7a6b4c",
+            },
+            subscriptionLimits: {
+                concurrencyBlocked: false,
+                concurrencyLimit: 5,
+                remainingConcurrentCalls: 4,
             },
         });
     });
 
     test("initiateWebCall (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
-        const rawRequestBody = { agent_id: "agent_id" };
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = {};
         const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/v1/calls/web-call")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(400)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.calls.initiateWebCall();
+        }).rejects.toThrow(OrtaVox.BadRequestError);
+    });
+
+    test("initiateWebCall (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { error: { code: "UNAUTHORIZED", message: "message" }, meta: {} };
         server
             .mockEndpoint()
             .post("/v1/calls/web-call")
@@ -46,16 +95,33 @@ describe("CallsClient", () => {
             .build();
 
         await expect(async () => {
-            return await client.calls.initiateWebCall({
-                agent_id: "agent_id",
-            });
+            return await client.calls.initiateWebCall();
         }).rejects.toThrow(OrtaVox.UnauthorizedError);
     });
 
-    test("initiateWebCall (3)", async () => {
+    test("initiateWebCall (4)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
-        const rawRequestBody = { agent_id: "agent_id" };
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/v1/calls/web-call")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(402)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.calls.initiateWebCall();
+        }).rejects.toThrow(OrtaVox.PaymentRequiredError);
+    });
+
+    test("initiateWebCall (5)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = {};
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
@@ -67,29 +133,68 @@ describe("CallsClient", () => {
             .build();
 
         await expect(async () => {
-            return await client.calls.initiateWebCall({
-                agent_id: "agent_id",
-            });
+            return await client.calls.initiateWebCall();
         }).rejects.toThrow(OrtaVox.NotFoundError);
+    });
+
+    test("initiateWebCall (6)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/v1/calls/web-call")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(422)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.calls.initiateWebCall();
+        }).rejects.toThrow(OrtaVox.UnprocessableEntityError);
+    });
+
+    test("initiateWebCall (7)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/v1/calls/web-call")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(429)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.calls.initiateWebCall();
+        }).rejects.toThrow(OrtaVox.TooManyRequestsError);
     });
 
     test("initiatePhoneCall (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
-        const rawRequestBody = {
-            from_number: "+448450950002",
-            to_number: "+14157774444",
-            agent_id: "123e4567-e89b-12d3-a456-426614174000",
-        };
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = { fromNumber: "+14157774444", toNumber: "+15551234567" };
         const rawResponseBody = {
             data: {
-                callId: "callId",
-                roomName: "roomName",
-                conversationId: "conversationId",
+                callId: "9d2e4f608a7b4c1db3e56f0a1c2d3e4f",
+                roomName: "outbound_call_9d2e4f608a7b4c1db3e56f0a1c2d3e4f",
+                conversationId: "9d2e4f608a7b4c1db3e56f0a1c2d3e4f",
                 status: "initiated",
-                livekitUrl: "livekitUrl",
-                createdAt: "2024-01-15T09:30:00Z",
+                roomToken: "",
+                roomUrl: "wss://livekit.ortavox.ai",
+                createdAt: "2026-11-07T12:18:00Z",
             },
+            meta: {
+                timestamp: "2026-11-07T12:18:00Z",
+                requestId: "3b9f6c2d-1e4a-4f8b-9c7d-5a2e8b1f0d6c",
+                organizationId: "c0a8012e-7d3b-4f6a-9b1c-2e5d8f7a6b4c",
+            },
+            subscriptionLimits: { concurrencyBlocked: false, concurrencyLimit: 5, remainingConcurrentCalls: 4 },
         };
         server
             .mockEndpoint()
@@ -101,26 +206,36 @@ describe("CallsClient", () => {
             .build();
 
         const response = await client.calls.initiatePhoneCall({
-            from_number: "+448450950002",
-            to_number: "+14157774444",
-            agent_id: "123e4567-e89b-12d3-a456-426614174000",
+            fromNumber: "+14157774444",
+            toNumber: "+15551234567",
         });
         expect(response).toEqual({
             data: {
-                callId: "callId",
-                roomName: "roomName",
-                conversationId: "conversationId",
+                callId: "9d2e4f608a7b4c1db3e56f0a1c2d3e4f",
+                roomName: "outbound_call_9d2e4f608a7b4c1db3e56f0a1c2d3e4f",
+                conversationId: "9d2e4f608a7b4c1db3e56f0a1c2d3e4f",
                 status: "initiated",
-                livekitUrl: "livekitUrl",
-                createdAt: "2024-01-15T09:30:00Z",
+                roomToken: "",
+                roomUrl: "wss://livekit.ortavox.ai",
+                createdAt: "2026-11-07T12:18:00Z",
+            },
+            meta: {
+                timestamp: "2026-11-07T12:18:00Z",
+                requestId: "3b9f6c2d-1e4a-4f8b-9c7d-5a2e8b1f0d6c",
+                organizationId: "c0a8012e-7d3b-4f6a-9b1c-2e5d8f7a6b4c",
+            },
+            subscriptionLimits: {
+                concurrencyBlocked: false,
+                concurrencyLimit: 5,
+                remainingConcurrentCalls: 4,
             },
         });
     });
 
     test("initiatePhoneCall (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
-        const rawRequestBody = { from_number: "from_number", to_number: "to_number", agent_id: "agent_id" };
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = { fromNumber: "fromNumber", toNumber: "toNumber" };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
@@ -133,18 +248,17 @@ describe("CallsClient", () => {
 
         await expect(async () => {
             return await client.calls.initiatePhoneCall({
-                from_number: "from_number",
-                to_number: "to_number",
-                agent_id: "agent_id",
+                fromNumber: "fromNumber",
+                toNumber: "toNumber",
             });
         }).rejects.toThrow(OrtaVox.BadRequestError);
     });
 
     test("initiatePhoneCall (3)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
-        const rawRequestBody = { from_number: "from_number", to_number: "to_number", agent_id: "agent_id" };
-        const rawResponseBody = { key: "value" };
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = { fromNumber: "fromNumber", toNumber: "toNumber" };
+        const rawResponseBody = { error: { code: "UNAUTHORIZED", message: "message" }, meta: {} };
         server
             .mockEndpoint()
             .post("/v1/calls/phone-call")
@@ -156,17 +270,38 @@ describe("CallsClient", () => {
 
         await expect(async () => {
             return await client.calls.initiatePhoneCall({
-                from_number: "from_number",
-                to_number: "to_number",
-                agent_id: "agent_id",
+                fromNumber: "fromNumber",
+                toNumber: "toNumber",
             });
         }).rejects.toThrow(OrtaVox.UnauthorizedError);
     });
 
     test("initiatePhoneCall (4)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
-        const rawRequestBody = { from_number: "from_number", to_number: "to_number", agent_id: "agent_id" };
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = { fromNumber: "fromNumber", toNumber: "toNumber" };
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/v1/calls/phone-call")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(402)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.calls.initiatePhoneCall({
+                fromNumber: "fromNumber",
+                toNumber: "toNumber",
+            });
+        }).rejects.toThrow(OrtaVox.PaymentRequiredError);
+    });
+
+    test("initiatePhoneCall (5)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = { fromNumber: "fromNumber", toNumber: "toNumber" };
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
@@ -179,28 +314,336 @@ describe("CallsClient", () => {
 
         await expect(async () => {
             return await client.calls.initiatePhoneCall({
-                from_number: "from_number",
-                to_number: "to_number",
-                agent_id: "agent_id",
+                fromNumber: "fromNumber",
+                toNumber: "toNumber",
             });
         }).rejects.toThrow(OrtaVox.NotFoundError);
     });
 
+    test("initiatePhoneCall (6)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = { fromNumber: "fromNumber", toNumber: "toNumber" };
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/v1/calls/phone-call")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(422)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.calls.initiatePhoneCall({
+                fromNumber: "fromNumber",
+                toNumber: "toNumber",
+            });
+        }).rejects.toThrow(OrtaVox.UnprocessableEntityError);
+    });
+
+    test("initiatePhoneCall (7)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = { fromNumber: "fromNumber", toNumber: "toNumber" };
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/v1/calls/phone-call")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(429)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.calls.initiatePhoneCall({
+                fromNumber: "fromNumber",
+                toNumber: "toNumber",
+            });
+        }).rejects.toThrow(OrtaVox.TooManyRequestsError);
+    });
+
     test("list (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
 
-        server.mockEndpoint().get("/v1/calls").respondWith().statusCode(200).build();
+        const rawResponseBody = {
+            data: {
+                calls: [
+                    {
+                        callId: "outbound_call_9d2e4f608a7b4c1db3e56f0a1c2d3e4f",
+                        agentId: "7f3c2a10-5b4e-4c8d-9e21-0d6f8a1b2c3d",
+                        agentName: "Alex – Northwind Support",
+                        tenantId: "c0a8012e-7d3b-4f6a-9b1c-2e5d8f7a6b4c",
+                        startTimestamp: "2026-11-07T12:18:00Z",
+                        endTimestamp: "2026-11-07T12:25:00Z",
+                        durationMs: 412000,
+                        callStatus: "completed",
+                        recordingUrl:
+                            "https://api.ortavox.ai/v1/recordings/outbound_call_9d2e4f608a7b4c1db3e56f0a1c2d3e4f.ogg",
+                        callType: "phone",
+                        fromNumber: "+14157774444",
+                        toNumber: "+15551234567",
+                        direction: "outbound",
+                        termination: { reason: "user_hangup", initiatedBy: "user", message: "", sipStatusCode: 200 },
+                        callAnalysis: {
+                            summary:
+                                "Marcus Vance asked for the status of order ORD-12345; the agent confirmed it ships tomorrow.",
+                            userSentiment: "positive",
+                            success: true,
+                            avgTurnLatency: 820,
+                            avgLlmLatency: 455,
+                            avgTtsLatency: 185,
+                            turnLatencyMin: 540,
+                            turnLatencyMax: 1320,
+                            turnLatencyP50: 790,
+                            turnLatencyP90: 1180,
+                            turnLatencyMean: 820,
+                            eouDelayMin: 180,
+                            eouDelayMax: 420,
+                            eouDelayP50: 250,
+                            eouDelayP90: 380,
+                            eouDelayMean: 265,
+                            llmTtftMin: 310,
+                            llmTtftMax: 760,
+                            llmTtftP50: 420,
+                            llmTtftP90: 690,
+                            llmTtftMean: 455,
+                            ttsTtfbMin: 120,
+                            ttsTtfbMax: 310,
+                            ttsTtfbP50: 170,
+                            ttsTtfbP90: 280,
+                            ttsTtfbMean: 185,
+                        },
+                        usageSummary: {
+                            llm: {
+                                provider: "openai",
+                                model: "gpt-4o-mini",
+                                totalPromptTokens: 6120,
+                                totalCompletionTokens: 940,
+                                totalTokens: 7060,
+                                cachedTokens: 2048,
+                                requests: [{ prompt: 410, completion: 62, total: 472, tokensPerSec: 88.4 }],
+                            },
+                            tts: {
+                                provider: "elevenlabs",
+                                model: "eleven_turbo_v2_5",
+                                totalCharacters: 2380,
+                                totalAudioDurationSeconds: 171.2,
+                                streaming: true,
+                                segments: [{ characters: 96, audioDuration: 6.8 }],
+                            },
+                            stt: {
+                                provider: "deepgram",
+                                model: "nova-3",
+                                totalAudioDurationSeconds: 198.6,
+                                streaming: true,
+                                progressiveDurations: [12.4, 31.9, 54.2],
+                            },
+                            vad: {
+                                provider: "ONNX",
+                                model: "silero",
+                                totalInferenceCount: 12875,
+                                totalIdleTimeSeconds: 240.1,
+                                totalInferenceDurationSeconds: 9.7,
+                            },
+                        },
+                        conversationFlow: {
+                            totalExchanges: 14,
+                            userUtterances: 14,
+                            agentResponses: 15,
+                            functionCalls: 1,
+                            transcript: [
+                                {
+                                    speaker: "agent",
+                                    text: "Hi, this is Alex from Northwind Support. Am I speaking with Marcus Vance?",
+                                },
+                                { speaker: "user", text: "Yes, that's me. I'm calling about order ORD-12345." },
+                                { speaker: "agent", text: "Let me check that for you.", function: "lookup_order" },
+                            ],
+                        },
+                        qualityMetrics: { key: "value" },
+                        costEstimation: {
+                            platformFee: 0.0343,
+                            llmCost: 0.0021,
+                            ttsCost: 0.0381,
+                            sttCost: 0.0079,
+                            totalCost: 0.0824,
+                            llmTokens: { prompt: 6120, completion: 940, total: 7060 },
+                            ttsCharacters: 2380,
+                            sttAudioSeconds: 198.6,
+                        },
+                    },
+                ],
+                total: 1,
+                limit: 50,
+                skip: 0,
+            },
+            meta: {
+                timestamp: "2026-11-07T12:25:00Z",
+                requestId: "3b9f6c2d-1e4a-4f8b-9c7d-5a2e8b1f0d6c",
+                organizationId: "c0a8012e-7d3b-4f6a-9b1c-2e5d8f7a6b4c",
+            },
+        };
+        server.mockEndpoint().get("/v1/calls").respondWith().statusCode(200).jsonBody(rawResponseBody).build();
 
         const response = await client.calls.list();
-        expect(response).toEqual(undefined);
+        expect(response).toEqual({
+            data: {
+                calls: [
+                    {
+                        callId: "outbound_call_9d2e4f608a7b4c1db3e56f0a1c2d3e4f",
+                        agentId: "7f3c2a10-5b4e-4c8d-9e21-0d6f8a1b2c3d",
+                        agentName: "Alex \u2013 Northwind Support",
+                        tenantId: "c0a8012e-7d3b-4f6a-9b1c-2e5d8f7a6b4c",
+                        startTimestamp: "2026-11-07T12:18:00Z",
+                        endTimestamp: "2026-11-07T12:25:00Z",
+                        durationMs: 412000,
+                        callStatus: "completed",
+                        recordingUrl:
+                            "https://api.ortavox.ai/v1/recordings/outbound_call_9d2e4f608a7b4c1db3e56f0a1c2d3e4f.ogg",
+                        callType: "phone",
+                        fromNumber: "+14157774444",
+                        toNumber: "+15551234567",
+                        direction: "outbound",
+                        termination: {
+                            reason: "user_hangup",
+                            initiatedBy: "user",
+                            message: "",
+                            sipStatusCode: 200,
+                        },
+                        callAnalysis: {
+                            summary:
+                                "Marcus Vance asked for the status of order ORD-12345; the agent confirmed it ships tomorrow.",
+                            userSentiment: "positive",
+                            success: true,
+                            avgTurnLatency: 820,
+                            avgLlmLatency: 455,
+                            avgTtsLatency: 185,
+                            turnLatencyMin: 540,
+                            turnLatencyMax: 1320,
+                            turnLatencyP50: 790,
+                            turnLatencyP90: 1180,
+                            turnLatencyMean: 820,
+                            eouDelayMin: 180,
+                            eouDelayMax: 420,
+                            eouDelayP50: 250,
+                            eouDelayP90: 380,
+                            eouDelayMean: 265,
+                            llmTtftMin: 310,
+                            llmTtftMax: 760,
+                            llmTtftP50: 420,
+                            llmTtftP90: 690,
+                            llmTtftMean: 455,
+                            ttsTtfbMin: 120,
+                            ttsTtfbMax: 310,
+                            ttsTtfbP50: 170,
+                            ttsTtfbP90: 280,
+                            ttsTtfbMean: 185,
+                        },
+                        usageSummary: {
+                            llm: {
+                                provider: "openai",
+                                model: "gpt-4o-mini",
+                                totalPromptTokens: 6120,
+                                totalCompletionTokens: 940,
+                                totalTokens: 7060,
+                                cachedTokens: 2048,
+                                requests: [
+                                    {
+                                        prompt: 410,
+                                        completion: 62,
+                                        total: 472,
+                                        tokensPerSec: 88.4,
+                                    },
+                                ],
+                            },
+                            tts: {
+                                provider: "elevenlabs",
+                                model: "eleven_turbo_v2_5",
+                                totalCharacters: 2380,
+                                totalAudioDurationSeconds: 171.2,
+                                streaming: true,
+                                segments: [
+                                    {
+                                        characters: 96,
+                                        audioDuration: 6.8,
+                                    },
+                                ],
+                            },
+                            stt: {
+                                provider: "deepgram",
+                                model: "nova-3",
+                                totalAudioDurationSeconds: 198.6,
+                                streaming: true,
+                                progressiveDurations: [12.4, 31.9, 54.2],
+                            },
+                            vad: {
+                                provider: "ONNX",
+                                model: "silero",
+                                totalInferenceCount: 12875,
+                                totalIdleTimeSeconds: 240.1,
+                                totalInferenceDurationSeconds: 9.7,
+                            },
+                        },
+                        conversationFlow: {
+                            totalExchanges: 14,
+                            userUtterances: 14,
+                            agentResponses: 15,
+                            functionCalls: 1,
+                            transcript: [
+                                {
+                                    speaker: "agent",
+                                    text: "Hi, this is Alex from Northwind Support. Am I speaking with Marcus Vance?",
+                                },
+                                {
+                                    speaker: "user",
+                                    text: "Yes, that's me. I'm calling about order ORD-12345.",
+                                },
+                                {
+                                    speaker: "agent",
+                                    text: "Let me check that for you.",
+                                    function: "lookup_order",
+                                },
+                            ],
+                        },
+                        qualityMetrics: {
+                            key: "value",
+                        },
+                        costEstimation: {
+                            platformFee: 0.0343,
+                            llmCost: 0.0021,
+                            ttsCost: 0.0381,
+                            sttCost: 0.0079,
+                            totalCost: 0.0824,
+                            llmTokens: {
+                                prompt: 6120,
+                                completion: 940,
+                                total: 7060,
+                            },
+                            ttsCharacters: 2380,
+                            sttAudioSeconds: 198.6,
+                        },
+                    },
+                ],
+                total: 1,
+                limit: 50,
+                skip: 0,
+            },
+            meta: {
+                timestamp: "2026-11-07T12:25:00Z",
+                requestId: "3b9f6c2d-1e4a-4f8b-9c7d-5a2e8b1f0d6c",
+                organizationId: "c0a8012e-7d3b-4f6a-9b1c-2e5d8f7a6b4c",
+            },
+        });
     });
 
     test("list (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
 
-        const rawResponseBody = { key: "value" };
+        const rawResponseBody = { error: { code: "UNAUTHORIZED", message: "message" }, meta: {} };
         server.mockEndpoint().get("/v1/calls").respondWith().statusCode(401).jsonBody(rawResponseBody).build();
 
         await expect(async () => {
@@ -208,23 +651,253 @@ describe("CallsClient", () => {
         }).rejects.toThrow(OrtaVox.UnauthorizedError);
     });
 
+    test("list (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server.mockEndpoint().get("/v1/calls").respondWith().statusCode(429).jsonBody(rawResponseBody).build();
+
+        await expect(async () => {
+            return await client.calls.list();
+        }).rejects.toThrow(OrtaVox.TooManyRequestsError);
+    });
+
     test("get (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
 
-        server.mockEndpoint().get("/v1/calls/callId").respondWith().statusCode(200).build();
+        const rawResponseBody = {
+            data: {
+                callId: "9d2e4f60-8a7b-4c1d-b3e5-6f0a1c2d3e4f",
+                roomName: "outbound_call_9d2e4f608a7b4c1db3e56f0a1c2d3e4f",
+                sessionId: "AS_7Kq2mXp9Lw4R",
+                conversationId: "outbound_call_9d2e4f608a7b4c1db3e56f0a1c2d3e4f",
+                status: "completed",
+                direction: "outbound",
+                callType: "phone",
+                fromNumber: "+14157774444",
+                toNumber: "+15551234567",
+                fromName: "fromName",
+                toName: "Marcus Vance",
+                agent: {
+                    id: "7f3c2a10-5b4e-4c8d-9e21-0d6f8a1b2c3d",
+                    name: "Alex – Northwind Support",
+                    description: "Order status and returns for Northwind customers",
+                },
+                userId: "2f6b1c9d-4e3a-4b7c-8d1e-9a0f3c5b7d2e",
+                organizationId: "c0a8012e-7d3b-4f6a-9b1c-2e5d8f7a6b4c",
+                campaignId: "campaignId",
+                createdAt: "2026-11-07T12:18:00Z",
+                startedAt: "2026-11-07T12:18:08Z",
+                endedAt: "2026-11-07T12:25:00Z",
+                duration: 412000,
+                deploymentTimeMs: 1840,
+                terminationReason: "user_hangup",
+                terminationInitiatedBy: "user",
+                terminationMessage: "terminationMessage",
+                recordingUrl: "https://api.ortavox.ai/v1/recordings/outbound_call_9d2e4f608a7b4c1db3e56f0a1c2d3e4f.ogg",
+                metrics: {
+                    llmProvider: "openai",
+                    llmModel: "gpt-4o-mini",
+                    llmTotalTokens: 7060,
+                    llmRequestCount: 15,
+                    ttsProvider: "elevenlabs",
+                    ttsModel: "eleven_turbo_v2_5",
+                    ttsCharacters: 2380,
+                    ttsAudioDurationSeconds: 171.2,
+                    sttProvider: "deepgram",
+                    sttModel: "nova-3",
+                    sttAudioDurationSeconds: 198.6,
+                    totalCost: 0.0824,
+                    llmCost: 0.0021,
+                    ttsCost: 0.0381,
+                    sttCost: 0.0079,
+                    toolsUsed: ["lookup_order"],
+                },
+                analysis: {
+                    totalExchanges: 14,
+                    userUtterances: 14,
+                    agentResponses: 15,
+                    functionCalls: 1,
+                    interruptions: 1,
+                    overallQualityScore: 91,
+                    responsiveness: 94,
+                    naturalness: 88,
+                    effectiveness: 92,
+                    sentiment: "positive",
+                    sentimentScore: 0.62,
+                    avgTurnLatency: 820,
+                    avgLlmLatency: 455,
+                    avgTtsLatency: 185,
+                    conversationSummary:
+                        "Marcus Vance asked for the status of order ORD-12345; the agent confirmed it ships tomorrow.",
+                    keyTopics: ["order status", "shipping"],
+                    userIntent: "check_order_status",
+                    issuesDetected: ["issuesDetected"],
+                },
+                transcript: [
+                    {
+                        turnNumber: 1,
+                        speaker: "agent",
+                        text: "Hi, this is Alex from Northwind Support. Am I speaking with Marcus Vance?",
+                        timestamp: "2026-11-07T12:18:09Z",
+                        duration: 4.2,
+                    },
+                    {
+                        turnNumber: 2,
+                        speaker: "user",
+                        text: "Yes, that's me. I'm calling about order ORD-12345.",
+                        timestamp: "2026-11-07T12:18:14Z",
+                        duration: 3.1,
+                        confidence: 0.97,
+                    },
+                ],
+                outcome: {
+                    outcomeType: "resolved",
+                    outcome: "Order status confirmed",
+                    outcomeScore: 0.9,
+                    followUpAction: "followUpAction",
+                    followUpDate: "2024-01-15T09:30:00Z",
+                },
+                metadata: {
+                    from_number: "+14157774444",
+                    to_number: "+15551234567",
+                    dynamic_variables: { customer_name: "Marcus Vance", order_id: "ORD-12345" },
+                },
+                customFields: { key: "value" },
+                tags: ["tags"],
+            },
+            meta: {
+                timestamp: "2026-11-07T12:25:00Z",
+                requestId: "3b9f6c2d-1e4a-4f8b-9c7d-5a2e8b1f0d6c",
+                organizationId: "c0a8012e-7d3b-4f6a-9b1c-2e5d8f7a6b4c",
+            },
+        };
+        server.mockEndpoint().get("/v1/calls/callId").respondWith().statusCode(200).jsonBody(rawResponseBody).build();
 
         const response = await client.calls.get({
             callId: "callId",
         });
-        expect(response).toEqual(undefined);
+        expect(response).toEqual({
+            data: {
+                callId: "9d2e4f60-8a7b-4c1d-b3e5-6f0a1c2d3e4f",
+                roomName: "outbound_call_9d2e4f608a7b4c1db3e56f0a1c2d3e4f",
+                sessionId: "AS_7Kq2mXp9Lw4R",
+                conversationId: "outbound_call_9d2e4f608a7b4c1db3e56f0a1c2d3e4f",
+                status: "completed",
+                direction: "outbound",
+                callType: "phone",
+                fromNumber: "+14157774444",
+                toNumber: "+15551234567",
+                fromName: "fromName",
+                toName: "Marcus Vance",
+                agent: {
+                    id: "7f3c2a10-5b4e-4c8d-9e21-0d6f8a1b2c3d",
+                    name: "Alex \u2013 Northwind Support",
+                    description: "Order status and returns for Northwind customers",
+                },
+                userId: "2f6b1c9d-4e3a-4b7c-8d1e-9a0f3c5b7d2e",
+                organizationId: "c0a8012e-7d3b-4f6a-9b1c-2e5d8f7a6b4c",
+                campaignId: "campaignId",
+                createdAt: "2026-11-07T12:18:00Z",
+                startedAt: "2026-11-07T12:18:08Z",
+                endedAt: "2026-11-07T12:25:00Z",
+                duration: 412000,
+                deploymentTimeMs: 1840,
+                terminationReason: "user_hangup",
+                terminationInitiatedBy: "user",
+                terminationMessage: "terminationMessage",
+                recordingUrl: "https://api.ortavox.ai/v1/recordings/outbound_call_9d2e4f608a7b4c1db3e56f0a1c2d3e4f.ogg",
+                metrics: {
+                    llmProvider: "openai",
+                    llmModel: "gpt-4o-mini",
+                    llmTotalTokens: 7060,
+                    llmRequestCount: 15,
+                    ttsProvider: "elevenlabs",
+                    ttsModel: "eleven_turbo_v2_5",
+                    ttsCharacters: 2380,
+                    ttsAudioDurationSeconds: 171.2,
+                    sttProvider: "deepgram",
+                    sttModel: "nova-3",
+                    sttAudioDurationSeconds: 198.6,
+                    totalCost: 0.0824,
+                    llmCost: 0.0021,
+                    ttsCost: 0.0381,
+                    sttCost: 0.0079,
+                    toolsUsed: ["lookup_order"],
+                },
+                analysis: {
+                    totalExchanges: 14,
+                    userUtterances: 14,
+                    agentResponses: 15,
+                    functionCalls: 1,
+                    interruptions: 1,
+                    overallQualityScore: 91,
+                    responsiveness: 94,
+                    naturalness: 88,
+                    effectiveness: 92,
+                    sentiment: "positive",
+                    sentimentScore: 0.62,
+                    avgTurnLatency: 820,
+                    avgLlmLatency: 455,
+                    avgTtsLatency: 185,
+                    conversationSummary:
+                        "Marcus Vance asked for the status of order ORD-12345; the agent confirmed it ships tomorrow.",
+                    keyTopics: ["order status", "shipping"],
+                    userIntent: "check_order_status",
+                    issuesDetected: ["issuesDetected"],
+                },
+                transcript: [
+                    {
+                        turnNumber: 1,
+                        speaker: "agent",
+                        text: "Hi, this is Alex from Northwind Support. Am I speaking with Marcus Vance?",
+                        timestamp: "2026-11-07T12:18:09Z",
+                        duration: 4.2,
+                    },
+                    {
+                        turnNumber: 2,
+                        speaker: "user",
+                        text: "Yes, that's me. I'm calling about order ORD-12345.",
+                        timestamp: "2026-11-07T12:18:14Z",
+                        duration: 3.1,
+                        confidence: 0.97,
+                    },
+                ],
+                outcome: {
+                    outcomeType: "resolved",
+                    outcome: "Order status confirmed",
+                    outcomeScore: 0.9,
+                    followUpAction: "followUpAction",
+                    followUpDate: "2024-01-15T09:30:00Z",
+                },
+                metadata: {
+                    from_number: "+14157774444",
+                    to_number: "+15551234567",
+                    dynamic_variables: {
+                        customer_name: "Marcus Vance",
+                        order_id: "ORD-12345",
+                    },
+                },
+                customFields: {
+                    key: "value",
+                },
+                tags: ["tags"],
+            },
+            meta: {
+                timestamp: "2026-11-07T12:25:00Z",
+                requestId: "3b9f6c2d-1e4a-4f8b-9c7d-5a2e8b1f0d6c",
+                organizationId: "c0a8012e-7d3b-4f6a-9b1c-2e5d8f7a6b4c",
+            },
+        });
     });
 
     test("get (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
 
-        const rawResponseBody = { key: "value" };
+        const rawResponseBody = { error: { code: "UNAUTHORIZED", message: "message" }, meta: {} };
         server.mockEndpoint().get("/v1/calls/callId").respondWith().statusCode(401).jsonBody(rawResponseBody).build();
 
         await expect(async () => {
@@ -236,7 +909,7 @@ describe("CallsClient", () => {
 
     test("get (3)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server.mockEndpoint().get("/v1/calls/callId").respondWith().statusCode(404).jsonBody(rawResponseBody).build();
@@ -246,5 +919,19 @@ describe("CallsClient", () => {
                 callId: "callId",
             });
         }).rejects.toThrow(OrtaVox.NotFoundError);
+    });
+
+    test("get (4)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server.mockEndpoint().get("/v1/calls/callId").respondWith().statusCode(429).jsonBody(rawResponseBody).build();
+
+        await expect(async () => {
+            return await client.calls.get({
+                callId: "callId",
+            });
+        }).rejects.toThrow(OrtaVox.TooManyRequestsError);
     });
 });

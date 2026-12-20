@@ -4,34 +4,49 @@
  * @example
  *     {
  *         name: "API request",
- *         type: "end_call"
+ *         type: "api"
  *     }
  */
 export interface CreateTool {
     /** Tool name */
     name: string;
-    /** Tool type */
+    /** Tool type. `api` and `standard_api_request` call your HTTP endpoint (url, method, headers, parameters). `end_call`, `transfer_call` and `voicemailDetection` are built-in call tools configured through `configuration`. Google types need a connected Google integration. */
     type: CreateTool.Type;
+    /** end_call only: what the agent says before hanging up. */
+    goodbyeMessage?: string;
+    /** Type-specific settings. transfer_call: `destinationNumber` (E.164, required), `transferMessage`, `transferType` (`cold` | `warm`), `playDialtone`. voicemailDetection: `action` (`hang_up` | `leave_message`), `message`. */
+    configuration?: Record<string, unknown>;
+    /** Optional id of a tool template to start from; template fields are merged under the body. */
+    templateId?: string;
     /** Tool description (optional, auto-generated if not provided) */
     description?: string;
-    /** API endpoint URL (required for api type) */
+    /** API endpoint URL (required for api / standard_api_request). May contain `{{param}}` placeholders filled from `parameters`. */
     url?: string;
-    /** HTTP method (required for api type) */
+    /** HTTP method (required for api / standard_api_request) */
     method?: CreateTool.Method;
-    /** HTTP headers for api type */
+    /** HTTP headers sent with every call for api / standard_api_request. Values are stored as given; reads return them masked. */
     headers?: Record<string, unknown>;
     /** JSON Schema for tool parameters */
     parameters?: CreateTool.Parameters;
 }
 
 export namespace CreateTool {
-    /** Tool type */
+    /** Tool type. `api` and `standard_api_request` call your HTTP endpoint (url, method, headers, parameters). `end_call`, `transfer_call` and `voicemailDetection` are built-in call tools configured through `configuration`. Google types need a connected Google integration. */
     export const Type = {
-        EndCall: "end_call",
         Api: "api",
+        StandardApiRequest: "standard_api_request",
+        EndCall: "end_call",
+        TransferCall: "transfer_call",
+        VoicemailDetection: "voicemail_detection",
+        GoogleSheetsRowAppend: "google_sheets_row_append",
+        GoogleSheetsRowRead: "google_sheets_row_read",
+        GoogleSheetsRowEdit: "google_sheets_row_edit",
+        GoogleCalendarEventCreate: "google_calendar_event_create",
+        GoogleCalendarAvailabilityCheck: "google_calendar_availability_check",
+        GoogleCalendarEventsList: "google_calendar_events_list",
     } as const;
     export type Type = (typeof Type)[keyof typeof Type];
-    /** HTTP method (required for api type) */
+    /** HTTP method (required for api / standard_api_request) */
     export const Method = {
         Get: "GET",
         Post: "POST",

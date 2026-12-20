@@ -15,7 +15,7 @@ export declare namespace CallsClient {
 }
 
 /**
- * Call management endpoints
+ * Start web and phone calls and read call records
  */
 export class CallsClient {
     protected readonly _options: CallsClient.Options;
@@ -25,43 +25,44 @@ export class CallsClient {
     }
 
     /**
-     * Start a web-based voice call with an AI agent
+     * Start a web-based voice call with an AI agent. Public keys (`pk_live_...`) may call this endpoint;
+     * a public key with an origin allow-list is rejected with 401 `Origin not allowed for this API key`
+     * when the request does not come from one of those origins.
      *
      * @param {OrtaVox.InitiateWebCallCallsRequest} request
      * @param {CallsClient.RequestOptions} requestOptions - Request-specific configuration.
      *
+     * @throws {@link OrtaVox.BadRequestError}
      * @throws {@link OrtaVox.UnauthorizedError}
+     * @throws {@link OrtaVox.PaymentRequiredError}
      * @throws {@link OrtaVox.NotFoundError}
+     * @throws {@link OrtaVox.UnprocessableEntityError}
+     * @throws {@link OrtaVox.TooManyRequestsError}
      *
      * @example
-     *     await client.calls.initiateWebCall({
-     *         agent_id: "agent_id"
-     *     })
+     *     await client.calls.initiateWebCall()
      */
     public initiateWebCall(
-        request: OrtaVox.InitiateWebCallCallsRequest,
+        request: OrtaVox.InitiateWebCallCallsRequest = {},
         requestOptions?: CallsClient.RequestOptions,
-    ): core.HttpResponsePromise<OrtaVox.InitiateWebCallCallsResponse> {
+    ): core.HttpResponsePromise<OrtaVox.CallInitiatedResponse> {
         return core.HttpResponsePromise.fromPromise(this.__initiateWebCall(request, requestOptions));
     }
 
     private async __initiateWebCall(
-        request: OrtaVox.InitiateWebCallCallsRequest,
+        request: OrtaVox.InitiateWebCallCallsRequest = {},
         requestOptions?: CallsClient.RequestOptions,
-    ): Promise<core.WithRawResponse<OrtaVox.InitiateWebCallCallsResponse>> {
+    ): Promise<core.WithRawResponse<OrtaVox.CallInitiatedResponse>> {
         const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
             this._options?.headers,
-            mergeOnlyDefinedHeaders({
-                Authorization: await this._getAuthorizationHeader(),
-                "x-api-key": requestOptions?.apiKey ?? this._options?.apiKey,
-            }),
+            mergeOnlyDefinedHeaders({ Authorization: await this._getAuthorizationHeader() }),
             requestOptions?.headers,
         );
         const _response = await (this._options.fetcher ?? core.fetcher)({
             url: core.url.join(
                 (await core.Supplier.get(this._options.baseUrl)) ??
                     (await core.Supplier.get(this._options.environment)) ??
-                    environments.OrtaVoxEnvironment.Default,
+                    environments.OrtaVoxEnvironment.Production,
                 "v1/calls/web-call",
             ),
             method: "POST",
@@ -77,15 +78,26 @@ export class CallsClient {
             logging: this._options.logging,
         });
         if (_response.ok) {
-            return { data: _response.body as OrtaVox.InitiateWebCallCallsResponse, rawResponse: _response.rawResponse };
+            return { data: _response.body as OrtaVox.CallInitiatedResponse, rawResponse: _response.rawResponse };
         }
 
         if (_response.error.reason === "status-code") {
             switch (_response.error.statusCode) {
+                case 400:
+                    throw new OrtaVox.BadRequestError(_response.error.body as unknown, _response.rawResponse);
                 case 401:
-                    throw new OrtaVox.UnauthorizedError(_response.error.body as unknown, _response.rawResponse);
+                    throw new OrtaVox.UnauthorizedError(
+                        _response.error.body as OrtaVox.UnauthorizedErrorBody,
+                        _response.rawResponse,
+                    );
+                case 402:
+                    throw new OrtaVox.PaymentRequiredError(_response.error.body as unknown, _response.rawResponse);
                 case 404:
                     throw new OrtaVox.NotFoundError(_response.error.body as unknown, _response.rawResponse);
+                case 422:
+                    throw new OrtaVox.UnprocessableEntityError(_response.error.body as unknown, _response.rawResponse);
+                case 429:
+                    throw new OrtaVox.TooManyRequestsError(_response.error.body as unknown, _response.rawResponse);
                 default:
                     throw new errors.OrtaVoxError({
                         statusCode: _response.error.statusCode,
@@ -120,39 +132,38 @@ export class CallsClient {
      *
      * @throws {@link OrtaVox.BadRequestError}
      * @throws {@link OrtaVox.UnauthorizedError}
+     * @throws {@link OrtaVox.PaymentRequiredError}
      * @throws {@link OrtaVox.NotFoundError}
+     * @throws {@link OrtaVox.UnprocessableEntityError}
+     * @throws {@link OrtaVox.TooManyRequestsError}
      *
      * @example
      *     await client.calls.initiatePhoneCall({
-     *         from_number: "+448450950002",
-     *         to_number: "+14157774444",
-     *         agent_id: "123e4567-e89b-12d3-a456-426614174000"
+     *         fromNumber: "+14157774444",
+     *         toNumber: "+15551234567"
      *     })
      */
     public initiatePhoneCall(
         request: OrtaVox.InitiatePhoneCallCallsRequest,
         requestOptions?: CallsClient.RequestOptions,
-    ): core.HttpResponsePromise<OrtaVox.InitiatePhoneCallCallsResponse> {
+    ): core.HttpResponsePromise<OrtaVox.CallInitiatedResponse> {
         return core.HttpResponsePromise.fromPromise(this.__initiatePhoneCall(request, requestOptions));
     }
 
     private async __initiatePhoneCall(
         request: OrtaVox.InitiatePhoneCallCallsRequest,
         requestOptions?: CallsClient.RequestOptions,
-    ): Promise<core.WithRawResponse<OrtaVox.InitiatePhoneCallCallsResponse>> {
+    ): Promise<core.WithRawResponse<OrtaVox.CallInitiatedResponse>> {
         const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
             this._options?.headers,
-            mergeOnlyDefinedHeaders({
-                Authorization: await this._getAuthorizationHeader(),
-                "x-api-key": requestOptions?.apiKey ?? this._options?.apiKey,
-            }),
+            mergeOnlyDefinedHeaders({ Authorization: await this._getAuthorizationHeader() }),
             requestOptions?.headers,
         );
         const _response = await (this._options.fetcher ?? core.fetcher)({
             url: core.url.join(
                 (await core.Supplier.get(this._options.baseUrl)) ??
                     (await core.Supplier.get(this._options.environment)) ??
-                    environments.OrtaVoxEnvironment.Default,
+                    environments.OrtaVoxEnvironment.Production,
                 "v1/calls/phone-call",
             ),
             method: "POST",
@@ -168,10 +179,7 @@ export class CallsClient {
             logging: this._options.logging,
         });
         if (_response.ok) {
-            return {
-                data: _response.body as OrtaVox.InitiatePhoneCallCallsResponse,
-                rawResponse: _response.rawResponse,
-            };
+            return { data: _response.body as OrtaVox.CallInitiatedResponse, rawResponse: _response.rawResponse };
         }
 
         if (_response.error.reason === "status-code") {
@@ -179,9 +187,18 @@ export class CallsClient {
                 case 400:
                     throw new OrtaVox.BadRequestError(_response.error.body as unknown, _response.rawResponse);
                 case 401:
-                    throw new OrtaVox.UnauthorizedError(_response.error.body as unknown, _response.rawResponse);
+                    throw new OrtaVox.UnauthorizedError(
+                        _response.error.body as OrtaVox.UnauthorizedErrorBody,
+                        _response.rawResponse,
+                    );
+                case 402:
+                    throw new OrtaVox.PaymentRequiredError(_response.error.body as unknown, _response.rawResponse);
                 case 404:
                     throw new OrtaVox.NotFoundError(_response.error.body as unknown, _response.rawResponse);
+                case 422:
+                    throw new OrtaVox.UnprocessableEntityError(_response.error.body as unknown, _response.rawResponse);
+                case 429:
+                    throw new OrtaVox.TooManyRequestsError(_response.error.body as unknown, _response.rawResponse);
                 default:
                     throw new errors.OrtaVoxError({
                         statusCode: _response.error.statusCode,
@@ -209,12 +226,13 @@ export class CallsClient {
     }
 
     /**
-     * Get all calls for the authenticated user
+     * Get all calls for the authenticated organization, newest first.
      *
      * @param {OrtaVox.ListCallsRequest} request
      * @param {CallsClient.RequestOptions} requestOptions - Request-specific configuration.
      *
      * @throws {@link OrtaVox.UnauthorizedError}
+     * @throws {@link OrtaVox.TooManyRequestsError}
      *
      * @example
      *     await client.calls.list()
@@ -222,37 +240,54 @@ export class CallsClient {
     public list(
         request: OrtaVox.ListCallsRequest = {},
         requestOptions?: CallsClient.RequestOptions,
-    ): core.HttpResponsePromise<void> {
+    ): core.HttpResponsePromise<OrtaVox.CallListResponse> {
         return core.HttpResponsePromise.fromPromise(this.__list(request, requestOptions));
     }
 
     private async __list(
         request: OrtaVox.ListCallsRequest = {},
         requestOptions?: CallsClient.RequestOptions,
-    ): Promise<core.WithRawResponse<void>> {
-        const { status, limit } = request;
+    ): Promise<core.WithRawResponse<OrtaVox.CallListResponse>> {
+        const { status, agentId, callId, startDate, endDate, limit, page } = request;
         const _queryParams: Record<string, string | string[] | object | object[] | null> = {};
         if (status != null) {
             _queryParams.status = status;
+        }
+
+        if (agentId != null) {
+            _queryParams.agentId = agentId;
+        }
+
+        if (callId != null) {
+            _queryParams.callId = callId;
+        }
+
+        if (startDate != null) {
+            _queryParams.startDate = startDate;
+        }
+
+        if (endDate != null) {
+            _queryParams.endDate = endDate;
         }
 
         if (limit != null) {
             _queryParams.limit = limit.toString();
         }
 
+        if (page != null) {
+            _queryParams.page = page.toString();
+        }
+
         const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
             this._options?.headers,
-            mergeOnlyDefinedHeaders({
-                Authorization: await this._getAuthorizationHeader(),
-                "x-api-key": requestOptions?.apiKey ?? this._options?.apiKey,
-            }),
+            mergeOnlyDefinedHeaders({ Authorization: await this._getAuthorizationHeader() }),
             requestOptions?.headers,
         );
         const _response = await (this._options.fetcher ?? core.fetcher)({
             url: core.url.join(
                 (await core.Supplier.get(this._options.baseUrl)) ??
                     (await core.Supplier.get(this._options.environment)) ??
-                    environments.OrtaVoxEnvironment.Default,
+                    environments.OrtaVoxEnvironment.Production,
                 "v1/calls",
             ),
             method: "GET",
@@ -265,13 +300,18 @@ export class CallsClient {
             logging: this._options.logging,
         });
         if (_response.ok) {
-            return { data: undefined, rawResponse: _response.rawResponse };
+            return { data: _response.body as OrtaVox.CallListResponse, rawResponse: _response.rawResponse };
         }
 
         if (_response.error.reason === "status-code") {
             switch (_response.error.statusCode) {
                 case 401:
-                    throw new OrtaVox.UnauthorizedError(_response.error.body as unknown, _response.rawResponse);
+                    throw new OrtaVox.UnauthorizedError(
+                        _response.error.body as OrtaVox.UnauthorizedErrorBody,
+                        _response.rawResponse,
+                    );
+                case 429:
+                    throw new OrtaVox.TooManyRequestsError(_response.error.body as unknown, _response.rawResponse);
                 default:
                     throw new errors.OrtaVoxError({
                         statusCode: _response.error.statusCode,
@@ -306,6 +346,7 @@ export class CallsClient {
      *
      * @throws {@link OrtaVox.UnauthorizedError}
      * @throws {@link OrtaVox.NotFoundError}
+     * @throws {@link OrtaVox.TooManyRequestsError}
      *
      * @example
      *     await client.calls.get({
@@ -315,28 +356,25 @@ export class CallsClient {
     public get(
         request: OrtaVox.GetCallsRequest,
         requestOptions?: CallsClient.RequestOptions,
-    ): core.HttpResponsePromise<void> {
+    ): core.HttpResponsePromise<OrtaVox.CallDetailResponse> {
         return core.HttpResponsePromise.fromPromise(this.__get(request, requestOptions));
     }
 
     private async __get(
         request: OrtaVox.GetCallsRequest,
         requestOptions?: CallsClient.RequestOptions,
-    ): Promise<core.WithRawResponse<void>> {
+    ): Promise<core.WithRawResponse<OrtaVox.CallDetailResponse>> {
         const { callId } = request;
         const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
             this._options?.headers,
-            mergeOnlyDefinedHeaders({
-                Authorization: await this._getAuthorizationHeader(),
-                "x-api-key": requestOptions?.apiKey ?? this._options?.apiKey,
-            }),
+            mergeOnlyDefinedHeaders({ Authorization: await this._getAuthorizationHeader() }),
             requestOptions?.headers,
         );
         const _response = await (this._options.fetcher ?? core.fetcher)({
             url: core.url.join(
                 (await core.Supplier.get(this._options.baseUrl)) ??
                     (await core.Supplier.get(this._options.environment)) ??
-                    environments.OrtaVoxEnvironment.Default,
+                    environments.OrtaVoxEnvironment.Production,
                 `v1/calls/${core.url.encodePathParam(callId)}`,
             ),
             method: "GET",
@@ -349,15 +387,20 @@ export class CallsClient {
             logging: this._options.logging,
         });
         if (_response.ok) {
-            return { data: undefined, rawResponse: _response.rawResponse };
+            return { data: _response.body as OrtaVox.CallDetailResponse, rawResponse: _response.rawResponse };
         }
 
         if (_response.error.reason === "status-code") {
             switch (_response.error.statusCode) {
                 case 401:
-                    throw new OrtaVox.UnauthorizedError(_response.error.body as unknown, _response.rawResponse);
+                    throw new OrtaVox.UnauthorizedError(
+                        _response.error.body as OrtaVox.UnauthorizedErrorBody,
+                        _response.rawResponse,
+                    );
                 case 404:
                     throw new OrtaVox.NotFoundError(_response.error.body as unknown, _response.rawResponse);
+                case 429:
+                    throw new OrtaVox.TooManyRequestsError(_response.error.body as unknown, _response.rawResponse);
                 default:
                     throw new errors.OrtaVoxError({
                         statusCode: _response.error.statusCode,

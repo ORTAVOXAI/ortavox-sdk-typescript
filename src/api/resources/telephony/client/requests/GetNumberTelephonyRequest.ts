@@ -3,10 +3,10 @@
 /**
  * @example
  *     {
- *         phoneNumber: "+14157774444"
+ *         id: "id"
  *     }
  */
 export interface GetNumberTelephonyRequest {
-    /** Phone number in E.164 format */
-    phoneNumber: string;
+    /** Phone number record UUID */
+    id: string;
 }

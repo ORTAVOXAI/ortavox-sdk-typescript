@@ -7,5 +7,6 @@
  *     }
  */
 export interface DeleteAgentsRequest {
+    /** Agent ID */
     agentId: string;
 }

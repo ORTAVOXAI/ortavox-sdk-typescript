@@ -9,8 +9,6 @@ export interface BaseClientOptions {
     /** Specify a custom URL to connect the client to. */
     baseUrl?: core.Supplier<string>;
     token: core.Supplier<core.BearerToken>;
-    /** Override the x-api-key header */
-    apiKey: core.Supplier<string>;
     /** Additional headers to include in requests. */
     headers?: Record<string, string | core.Supplier<string | null | undefined> | null | undefined>;
     /** The default maximum time to wait for a response in seconds. */
@@ -31,8 +29,6 @@ export interface BaseRequestOptions {
     maxRetries?: number;
     /** A hook to abort the request. */
     abortSignal?: AbortSignal;
-    /** Override the x-api-key header */
-    apiKey?: string;
     /** Additional query string parameters to include in the request. */
     queryParams?: Record<string, unknown>;
     /** Additional headers to include in the request. */
@@ -44,11 +40,10 @@ export function normalizeClientOptions<T extends BaseClientOptions>(options: T):
         {
             "X-Fern-Language": "JavaScript",
             "X-Fern-SDK-Name": "ortavox-sdk",
-            "X-Fern-SDK-Version": "0.1.4",
-            "User-Agent": "ortavox-sdk/0.1.4",
+            "X-Fern-SDK-Version": "0.2.0",
+            "User-Agent": "ortavox-sdk/0.2.0",
             "X-Fern-Runtime": core.RUNTIME.type,
             "X-Fern-Runtime-Version": core.RUNTIME.version,
-            "x-api-key": options?.apiKey,
         },
         options?.headers,
     );

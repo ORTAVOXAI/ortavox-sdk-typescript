@@ -2,23 +2,23 @@
 
 export interface ImportPhoneNumber {
     /** Phone number in E.164 format */
-    phone_number: string;
+    phoneNumber: string;
     /** SIP trunk termination URI */
-    termination_uri: string;
+    terminationUri: string;
     /** SIP trunk authentication username */
-    sip_trunk_auth_username?: string;
+    sipTrunkAuthUsername?: string;
     /** SIP trunk authentication password */
-    sip_trunk_auth_password?: string;
+    sipTrunkAuthPassword?: string;
     /** Agent ID for inbound calls */
-    inbound_agent_id?: string;
+    inboundAgentId?: string;
     /** Agent ID for outbound calls */
-    outbound_agent_id?: string;
+    outboundAgentId?: string;
     /** Inbound agent version */
-    inbound_agent_version?: number;
+    inboundAgentVersion?: number;
     /** Outbound agent version */
-    outbound_agent_version?: number;
+    outboundAgentVersion?: number;
     /** Friendly name for the phone number */
     nickname?: string;
     /** Webhook URL for inbound call events */
-    inbound_webhook_url?: string;
+    inboundWebhookUrl?: string;
 }

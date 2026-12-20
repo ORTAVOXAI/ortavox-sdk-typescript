@@ -3,33 +3,35 @@
 /**
  * @example
  *     {
- *         phone_number: "+14157774444",
- *         termination_uri: "sip.uk.didlogic.net"
+ *         phoneNumber: "+14157774444",
+ *         terminationUri: "northwind.pstn.twilio.com",
+ *         sipAuthUsername: "93329",
+ *         sipAuthPassword: "@@DidlogicSip00@@"
  *     }
  */
 export interface ImportNumberTelephonyRequest {
     /** E.164 format phone number */
-    phone_number: string;
+    phoneNumber: string;
     /** SIP trunk termination URI */
-    termination_uri: string;
+    terminationUri: string;
     /** Which direction(s) to configure - inbound only, outbound only, or both. Defaults to both if not specified. */
     direction?: ImportNumberTelephonyRequest.Direction;
     /** SIP authentication username (required) */
-    sip_auth_username?: string;
+    sipAuthUsername: string;
     /** SIP authentication password (required) */
-    sip_auth_password?: string;
+    sipAuthPassword: string;
     /** Agent ID for inbound calls */
-    inbound_agent_id?: string;
+    inboundAgentId?: string;
     /** Agent ID for outbound calls */
-    outbound_agent_id?: string;
+    outboundAgentId?: string;
     /** Inbound agent version */
-    inbound_agent_version?: number;
+    inboundAgentVersion?: number;
     /** Outbound agent version */
-    outbound_agent_version?: number;
+    outboundAgentVersion?: number;
     /** Friendly name for the phone number */
     nickname?: string;
     /** Webhook URL for inbound call events */
-    inbound_webhook_url?: string;
+    inboundWebhookUrl?: string;
 }
 
 export namespace ImportNumberTelephonyRequest {

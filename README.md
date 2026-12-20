@@ -1,6 +1,6 @@
 # Ortavox TypeScript Library
 
-[![fern shield](https://img.shields.io/badge/%F0%9F%8C%BF-Built%20with%20Fern-brightgreen)](https://buildwithfern.com?utm_source=github&utm_medium=github&utm_campaign=readme&utm_source=https%3A%2F%2Fgithub.com%2FOrtaVoxAI%2Fortavox-typescript-sdk)
+[![fern shield](https://img.shields.io/badge/%F0%9F%8C%BF-Built%20with%20Fern-brightgreen)](https://buildwithfern.com?utm_source=github&utm_medium=github&utm_campaign=readme&utm_source=https%3A%2F%2Fgithub.com%2FORTAVOXAI%2Fortavox-sdk-typescript)
 [![npm shield](https://img.shields.io/npm/v/ortavox-sdk)](https://www.npmjs.com/package/ortavox-sdk)
 
 The Ortavox TypeScript library provides convenient access to the Ortavox APIs from TypeScript.
@@ -13,7 +13,7 @@ npm i -s ortavox-sdk
 
 ## Reference
 
-A full reference for this library is available [here](https://github.com/OrtaVoxAI/ortavox-typescript-sdk/blob/HEAD/./reference.md).
+A full reference for this library is available [here](https://github.com/ORTAVOXAI/ortavox-sdk-typescript/blob/HEAD/./reference.md).
 
 ## Usage
 
@@ -22,7 +22,7 @@ Instantiate and use the client with the following:
 ```typescript
 import { OrtaVoxClient } from "ortavox-sdk";
 
-const client = new OrtaVoxClient({ token: "YOUR_TOKEN", apiKey: "YOUR_API_KEY" });
+const client = new OrtaVoxClient({ token: "YOUR_TOKEN" });
 await client.agents.create({
     name: "Support Agent",
     transcriber: {
@@ -33,13 +33,13 @@ await client.agents.create({
     model: {
         provider: "openai",
         model: "gpt-4o-mini",
-        system_prompt: "You are a helpful AI assistant",
+        systemPrompt: "You are a helpful AI assistant",
         temperature: 1.1,
-        max_tokens: 1.1
+        maxTokens: 1.1
     },
     voice: {
         provider: "elevenlabs",
-        voice_id: "dqzVFKHwZvR9YMQoFM67",
+        voiceId: "dqzVFKHwZvR9YMQoFM67",
         model: "eleven_turbo_v2_5"
     }
 });
@@ -53,7 +53,7 @@ following namespace:
 ```typescript
 import { OrtaVox } from "ortavox-sdk";
 
-const request: OrtaVox.ListAgentsRequest = {
+const request: OrtaVox.CreateAgent = {
     ...
 };
 ```

@@ -1,8 +1,8 @@
 {
     "name": "ortavox-sdk",
-    "version": "0.1.4",
+    "version": "0.2.0",
     "private": false,
-    "repository": "github:OrtaVoxAI/ortavox-typescript-sdk",
+    "repository": "github:ORTAVOXAI/ortavox-sdk-typescript",
     "type": "commonjs",
     "main": "./dist/cjs/index.js",
     "module": "./dist/esm/index.mjs",

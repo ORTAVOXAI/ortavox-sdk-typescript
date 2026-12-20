@@ -15,7 +15,7 @@ export declare namespace AgentsClient {
 }
 
 /**
- * Agent management endpoints
+ * Create and manage voice agents: model, voice, transcriber, tools and behaviour
  */
 export class AgentsClient {
     protected readonly _options: AgentsClient.Options;
@@ -25,49 +25,38 @@ export class AgentsClient {
     }
 
     /**
-     * Retrieve a paginated list of all AI voice agents configured for the authenticated organization.
+     * Retrieve every AI voice agent configured for the authenticated organization, newest first. The list is not paginated.
      *
-     * @param {OrtaVox.ListAgentsRequest} request
      * @param {AgentsClient.RequestOptions} requestOptions - Request-specific configuration.
+     *
+     * @throws {@link OrtaVox.UnauthorizedError}
+     * @throws {@link OrtaVox.TooManyRequestsError}
      *
      * @example
      *     await client.agents.list()
      */
-    public list(
-        request: OrtaVox.ListAgentsRequest = {},
-        requestOptions?: AgentsClient.RequestOptions,
-    ): core.HttpResponsePromise<void> {
-        return core.HttpResponsePromise.fromPromise(this.__list(request, requestOptions));
+    public list(requestOptions?: AgentsClient.RequestOptions): core.HttpResponsePromise<OrtaVox.AgentListResponse> {
+        return core.HttpResponsePromise.fromPromise(this.__list(requestOptions));
     }
 
     private async __list(
-        request: OrtaVox.ListAgentsRequest = {},
         requestOptions?: AgentsClient.RequestOptions,
-    ): Promise<core.WithRawResponse<void>> {
-        const { limit } = request;
-        const _queryParams: Record<string, string | string[] | object | object[] | null> = {};
-        if (limit != null) {
-            _queryParams.limit = limit.toString();
-        }
-
+    ): Promise<core.WithRawResponse<OrtaVox.AgentListResponse>> {
         const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
             this._options?.headers,
-            mergeOnlyDefinedHeaders({
-                Authorization: await this._getAuthorizationHeader(),
-                "x-api-key": requestOptions?.apiKey ?? this._options?.apiKey,
-            }),
+            mergeOnlyDefinedHeaders({ Authorization: await this._getAuthorizationHeader() }),
             requestOptions?.headers,
         );
         const _response = await (this._options.fetcher ?? core.fetcher)({
             url: core.url.join(
                 (await core.Supplier.get(this._options.baseUrl)) ??
                     (await core.Supplier.get(this._options.environment)) ??
-                    environments.OrtaVoxEnvironment.Default,
+                    environments.OrtaVoxEnvironment.Production,
                 "v1/agents",
             ),
             method: "GET",
             headers: _headers,
-            queryParameters: { ..._queryParams, ...requestOptions?.queryParams },
+            queryParameters: requestOptions?.queryParams,
             timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
             maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
             abortSignal: requestOptions?.abortSignal,
@@ -75,15 +64,25 @@ export class AgentsClient {
             logging: this._options.logging,
         });
         if (_response.ok) {
-            return { data: undefined, rawResponse: _response.rawResponse };
+            return { data: _response.body as OrtaVox.AgentListResponse, rawResponse: _response.rawResponse };
         }
 
         if (_response.error.reason === "status-code") {
-            throw new errors.OrtaVoxError({
-                statusCode: _response.error.statusCode,
-                body: _response.error.body,
-                rawResponse: _response.rawResponse,
-            });
+            switch (_response.error.statusCode) {
+                case 401:
+                    throw new OrtaVox.UnauthorizedError(
+                        _response.error.body as OrtaVox.UnauthorizedErrorBody,
+                        _response.rawResponse,
+                    );
+                case 429:
+                    throw new OrtaVox.TooManyRequestsError(_response.error.body as unknown, _response.rawResponse);
+                default:
+                    throw new errors.OrtaVoxError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
         }
 
         switch (_response.error.reason) {
@@ -104,13 +103,14 @@ export class AgentsClient {
     }
 
     /**
-     * Create a new AI agent with specified configuration. Requires authentication via Clerk JWT or API key.
+     * Create a new AI agent with specified configuration. Requires authentication via session token or API key.
      *
      * @param {OrtaVox.CreateAgent} request
      * @param {AgentsClient.RequestOptions} requestOptions - Request-specific configuration.
      *
      * @throws {@link OrtaVox.BadRequestError}
      * @throws {@link OrtaVox.UnauthorizedError}
+     * @throws {@link OrtaVox.TooManyRequestsError}
      *
      * @example
      *     await client.agents.create({
@@ -123,13 +123,13 @@ export class AgentsClient {
      *         model: {
      *             provider: "openai",
      *             model: "gpt-4o-mini",
-     *             system_prompt: "You are a helpful AI assistant",
+     *             systemPrompt: "You are a helpful AI assistant",
      *             temperature: 1.1,
-     *             max_tokens: 1.1
+     *             maxTokens: 1.1
      *         },
      *         voice: {
      *             provider: "elevenlabs",
-     *             voice_id: "dqzVFKHwZvR9YMQoFM67",
+     *             voiceId: "dqzVFKHwZvR9YMQoFM67",
      *             model: "eleven_turbo_v2_5"
      *         }
      *     })
@@ -137,27 +137,24 @@ export class AgentsClient {
     public create(
         request: OrtaVox.CreateAgent,
         requestOptions?: AgentsClient.RequestOptions,
-    ): core.HttpResponsePromise<OrtaVox.AgentResponse> {
+    ): core.HttpResponsePromise<OrtaVox.AgentCreateResponse> {
         return core.HttpResponsePromise.fromPromise(this.__create(request, requestOptions));
     }
 
     private async __create(
         request: OrtaVox.CreateAgent,
         requestOptions?: AgentsClient.RequestOptions,
-    ): Promise<core.WithRawResponse<OrtaVox.AgentResponse>> {
+    ): Promise<core.WithRawResponse<OrtaVox.AgentCreateResponse>> {
         const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
             this._options?.headers,
-            mergeOnlyDefinedHeaders({
-                Authorization: await this._getAuthorizationHeader(),
-                "x-api-key": requestOptions?.apiKey ?? this._options?.apiKey,
-            }),
+            mergeOnlyDefinedHeaders({ Authorization: await this._getAuthorizationHeader() }),
             requestOptions?.headers,
         );
         const _response = await (this._options.fetcher ?? core.fetcher)({
             url: core.url.join(
                 (await core.Supplier.get(this._options.baseUrl)) ??
                     (await core.Supplier.get(this._options.environment)) ??
-                    environments.OrtaVoxEnvironment.Default,
+                    environments.OrtaVoxEnvironment.Production,
                 "v1/agents",
             ),
             method: "POST",
@@ -173,7 +170,7 @@ export class AgentsClient {
             logging: this._options.logging,
         });
         if (_response.ok) {
-            return { data: _response.body as OrtaVox.AgentResponse, rawResponse: _response.rawResponse };
+            return { data: _response.body as OrtaVox.AgentCreateResponse, rawResponse: _response.rawResponse };
         }
 
         if (_response.error.reason === "status-code") {
@@ -181,7 +178,12 @@ export class AgentsClient {
                 case 400:
                     throw new OrtaVox.BadRequestError(_response.error.body as unknown, _response.rawResponse);
                 case 401:
-                    throw new OrtaVox.UnauthorizedError(_response.error.body as unknown, _response.rawResponse);
+                    throw new OrtaVox.UnauthorizedError(
+                        _response.error.body as OrtaVox.UnauthorizedErrorBody,
+                        _response.rawResponse,
+                    );
+                case 429:
+                    throw new OrtaVox.TooManyRequestsError(_response.error.body as unknown, _response.rawResponse);
                 default:
                     throw new errors.OrtaVoxError({
                         statusCode: _response.error.statusCode,
@@ -214,7 +216,9 @@ export class AgentsClient {
      * @param {OrtaVox.GetAgentsRequest} request
      * @param {AgentsClient.RequestOptions} requestOptions - Request-specific configuration.
      *
+     * @throws {@link OrtaVox.UnauthorizedError}
      * @throws {@link OrtaVox.NotFoundError}
+     * @throws {@link OrtaVox.TooManyRequestsError}
      *
      * @example
      *     await client.agents.get({
@@ -224,28 +228,25 @@ export class AgentsClient {
     public get(
         request: OrtaVox.GetAgentsRequest,
         requestOptions?: AgentsClient.RequestOptions,
-    ): core.HttpResponsePromise<void> {
+    ): core.HttpResponsePromise<OrtaVox.AgentResponse> {
         return core.HttpResponsePromise.fromPromise(this.__get(request, requestOptions));
     }
 
     private async __get(
         request: OrtaVox.GetAgentsRequest,
         requestOptions?: AgentsClient.RequestOptions,
-    ): Promise<core.WithRawResponse<void>> {
+    ): Promise<core.WithRawResponse<OrtaVox.AgentResponse>> {
         const { agentId } = request;
         const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
             this._options?.headers,
-            mergeOnlyDefinedHeaders({
-                Authorization: await this._getAuthorizationHeader(),
-                "x-api-key": requestOptions?.apiKey ?? this._options?.apiKey,
-            }),
+            mergeOnlyDefinedHeaders({ Authorization: await this._getAuthorizationHeader() }),
             requestOptions?.headers,
         );
         const _response = await (this._options.fetcher ?? core.fetcher)({
             url: core.url.join(
                 (await core.Supplier.get(this._options.baseUrl)) ??
                     (await core.Supplier.get(this._options.environment)) ??
-                    environments.OrtaVoxEnvironment.Default,
+                    environments.OrtaVoxEnvironment.Production,
                 `v1/agents/${core.url.encodePathParam(agentId)}`,
             ),
             method: "GET",
@@ -258,13 +259,20 @@ export class AgentsClient {
             logging: this._options.logging,
         });
         if (_response.ok) {
-            return { data: undefined, rawResponse: _response.rawResponse };
+            return { data: _response.body as OrtaVox.AgentResponse, rawResponse: _response.rawResponse };
         }
 
         if (_response.error.reason === "status-code") {
             switch (_response.error.statusCode) {
+                case 401:
+                    throw new OrtaVox.UnauthorizedError(
+                        _response.error.body as OrtaVox.UnauthorizedErrorBody,
+                        _response.rawResponse,
+                    );
                 case 404:
                     throw new OrtaVox.NotFoundError(_response.error.body as unknown, _response.rawResponse);
+                case 429:
+                    throw new OrtaVox.TooManyRequestsError(_response.error.body as unknown, _response.rawResponse);
                 default:
                     throw new errors.OrtaVoxError({
                         statusCode: _response.error.statusCode,
@@ -297,6 +305,10 @@ export class AgentsClient {
      * @param {OrtaVox.DeleteAgentsRequest} request
      * @param {AgentsClient.RequestOptions} requestOptions - Request-specific configuration.
      *
+     * @throws {@link OrtaVox.UnauthorizedError}
+     * @throws {@link OrtaVox.NotFoundError}
+     * @throws {@link OrtaVox.TooManyRequestsError}
+     *
      * @example
      *     await client.agents.delete({
      *         agentId: "agentId"
@@ -305,28 +317,25 @@ export class AgentsClient {
     public delete(
         request: OrtaVox.DeleteAgentsRequest,
         requestOptions?: AgentsClient.RequestOptions,
-    ): core.HttpResponsePromise<void> {
+    ): core.HttpResponsePromise<OrtaVox.AgentDeleteResponse> {
         return core.HttpResponsePromise.fromPromise(this.__delete(request, requestOptions));
     }
 
     private async __delete(
         request: OrtaVox.DeleteAgentsRequest,
         requestOptions?: AgentsClient.RequestOptions,
-    ): Promise<core.WithRawResponse<void>> {
+    ): Promise<core.WithRawResponse<OrtaVox.AgentDeleteResponse>> {
         const { agentId } = request;
         const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
             this._options?.headers,
-            mergeOnlyDefinedHeaders({
-                Authorization: await this._getAuthorizationHeader(),
-                "x-api-key": requestOptions?.apiKey ?? this._options?.apiKey,
-            }),
+            mergeOnlyDefinedHeaders({ Authorization: await this._getAuthorizationHeader() }),
             requestOptions?.headers,
         );
         const _response = await (this._options.fetcher ?? core.fetcher)({
             url: core.url.join(
                 (await core.Supplier.get(this._options.baseUrl)) ??
                     (await core.Supplier.get(this._options.environment)) ??
-                    environments.OrtaVoxEnvironment.Default,
+                    environments.OrtaVoxEnvironment.Production,
                 `v1/agents/${core.url.encodePathParam(agentId)}`,
             ),
             method: "DELETE",
@@ -339,15 +348,27 @@ export class AgentsClient {
             logging: this._options.logging,
         });
         if (_response.ok) {
-            return { data: undefined, rawResponse: _response.rawResponse };
+            return { data: _response.body as OrtaVox.AgentDeleteResponse, rawResponse: _response.rawResponse };
         }
 
         if (_response.error.reason === "status-code") {
-            throw new errors.OrtaVoxError({
-                statusCode: _response.error.statusCode,
-                body: _response.error.body,
-                rawResponse: _response.rawResponse,
-            });
+            switch (_response.error.statusCode) {
+                case 401:
+                    throw new OrtaVox.UnauthorizedError(
+                        _response.error.body as OrtaVox.UnauthorizedErrorBody,
+                        _response.rawResponse,
+                    );
+                case 404:
+                    throw new OrtaVox.NotFoundError(_response.error.body as unknown, _response.rawResponse);
+                case 429:
+                    throw new OrtaVox.TooManyRequestsError(_response.error.body as unknown, _response.rawResponse);
+                default:
+                    throw new errors.OrtaVoxError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
         }
 
         switch (_response.error.reason) {
@@ -370,62 +391,41 @@ export class AgentsClient {
     /**
      * Partially update agent configuration. Only provided fields will be updated.
      *
-     * @param {OrtaVox.UpdateAgentsRequest} request
+     * @param {OrtaVox.UpdateAgent} request
      * @param {AgentsClient.RequestOptions} requestOptions - Request-specific configuration.
      *
+     * @throws {@link OrtaVox.BadRequestError}
      * @throws {@link OrtaVox.UnauthorizedError}
      * @throws {@link OrtaVox.NotFoundError}
+     * @throws {@link OrtaVox.TooManyRequestsError}
      *
      * @example
      *     await client.agents.update({
-     *         agentId: "agentId",
-     *         body: {
-     *             name: "Support Agent",
-     *             transcriber: {
-     *                 provider: "deepgram",
-     *                 model: "nova-3",
-     *                 language: "en"
-     *             },
-     *             model: {
-     *                 provider: "openai",
-     *                 model: "gpt-4o-mini",
-     *                 system_prompt: "You are a helpful AI assistant",
-     *                 temperature: 1.1,
-     *                 max_tokens: 1.1
-     *             },
-     *             voice: {
-     *                 provider: "elevenlabs",
-     *                 voice_id: "dqzVFKHwZvR9YMQoFM67",
-     *                 model: "eleven_turbo_v2_5"
-     *             }
-     *         }
+     *         agentId: "agentId"
      *     })
      */
     public update(
-        request: OrtaVox.UpdateAgentsRequest,
+        request: OrtaVox.UpdateAgent,
         requestOptions?: AgentsClient.RequestOptions,
-    ): core.HttpResponsePromise<void> {
+    ): core.HttpResponsePromise<OrtaVox.AgentUpdateResponse> {
         return core.HttpResponsePromise.fromPromise(this.__update(request, requestOptions));
     }
 
     private async __update(
-        request: OrtaVox.UpdateAgentsRequest,
+        request: OrtaVox.UpdateAgent,
         requestOptions?: AgentsClient.RequestOptions,
-    ): Promise<core.WithRawResponse<void>> {
-        const { agentId, body: _body } = request;
+    ): Promise<core.WithRawResponse<OrtaVox.AgentUpdateResponse>> {
+        const { agentId, ..._body } = request;
         const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
             this._options?.headers,
-            mergeOnlyDefinedHeaders({
-                Authorization: await this._getAuthorizationHeader(),
-                "x-api-key": requestOptions?.apiKey ?? this._options?.apiKey,
-            }),
+            mergeOnlyDefinedHeaders({ Authorization: await this._getAuthorizationHeader() }),
             requestOptions?.headers,
         );
         const _response = await (this._options.fetcher ?? core.fetcher)({
             url: core.url.join(
                 (await core.Supplier.get(this._options.baseUrl)) ??
                     (await core.Supplier.get(this._options.environment)) ??
-                    environments.OrtaVoxEnvironment.Default,
+                    environments.OrtaVoxEnvironment.Production,
                 `v1/agents/${core.url.encodePathParam(agentId)}`,
             ),
             method: "PATCH",
@@ -441,15 +441,22 @@ export class AgentsClient {
             logging: this._options.logging,
         });
         if (_response.ok) {
-            return { data: undefined, rawResponse: _response.rawResponse };
+            return { data: _response.body as OrtaVox.AgentUpdateResponse, rawResponse: _response.rawResponse };
         }
 
         if (_response.error.reason === "status-code") {
             switch (_response.error.statusCode) {
+                case 400:
+                    throw new OrtaVox.BadRequestError(_response.error.body as unknown, _response.rawResponse);
                 case 401:
-                    throw new OrtaVox.UnauthorizedError(_response.error.body as unknown, _response.rawResponse);
+                    throw new OrtaVox.UnauthorizedError(
+                        _response.error.body as OrtaVox.UnauthorizedErrorBody,
+                        _response.rawResponse,
+                    );
                 case 404:
                     throw new OrtaVox.NotFoundError(_response.error.body as unknown, _response.rawResponse);
+                case 429:
+                    throw new OrtaVox.TooManyRequestsError(_response.error.body as unknown, _response.rawResponse);
                 default:
                     throw new errors.OrtaVoxError({
                         statusCode: _response.error.statusCode,

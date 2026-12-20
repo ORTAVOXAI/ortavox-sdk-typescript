@@ -15,7 +15,7 @@ export declare namespace ToolsClient {
 }
 
 /**
- * Tool management endpoints - Create and manage function tools for agents
+ * Function tools an agent can call during a conversation
  */
 export class ToolsClient {
     protected readonly _options: ToolsClient.Options;
@@ -30,20 +30,23 @@ export class ToolsClient {
      * @param {OrtaVox.ListToolsRequest} request
      * @param {ToolsClient.RequestOptions} requestOptions - Request-specific configuration.
      *
+     * @throws {@link OrtaVox.UnauthorizedError}
+     * @throws {@link OrtaVox.TooManyRequestsError}
+     *
      * @example
      *     await client.tools.list()
      */
     public list(
         request: OrtaVox.ListToolsRequest = {},
         requestOptions?: ToolsClient.RequestOptions,
-    ): core.HttpResponsePromise<OrtaVox.ListToolsResponse> {
+    ): core.HttpResponsePromise<OrtaVox.ToolListResponse> {
         return core.HttpResponsePromise.fromPromise(this.__list(request, requestOptions));
     }
 
     private async __list(
         request: OrtaVox.ListToolsRequest = {},
         requestOptions?: ToolsClient.RequestOptions,
-    ): Promise<core.WithRawResponse<OrtaVox.ListToolsResponse>> {
+    ): Promise<core.WithRawResponse<OrtaVox.ToolListResponse>> {
         const { type: type_ } = request;
         const _queryParams: Record<string, string | string[] | object | object[] | null> = {};
         if (type_ != null) {
@@ -52,17 +55,14 @@ export class ToolsClient {
 
         const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
             this._options?.headers,
-            mergeOnlyDefinedHeaders({
-                Authorization: await this._getAuthorizationHeader(),
-                "x-api-key": requestOptions?.apiKey ?? this._options?.apiKey,
-            }),
+            mergeOnlyDefinedHeaders({ Authorization: await this._getAuthorizationHeader() }),
             requestOptions?.headers,
         );
         const _response = await (this._options.fetcher ?? core.fetcher)({
             url: core.url.join(
                 (await core.Supplier.get(this._options.baseUrl)) ??
                     (await core.Supplier.get(this._options.environment)) ??
-                    environments.OrtaVoxEnvironment.Default,
+                    environments.OrtaVoxEnvironment.Production,
                 "v1/tools",
             ),
             method: "GET",
@@ -75,15 +75,25 @@ export class ToolsClient {
             logging: this._options.logging,
         });
         if (_response.ok) {
-            return { data: _response.body as OrtaVox.ListToolsResponse, rawResponse: _response.rawResponse };
+            return { data: _response.body as OrtaVox.ToolListResponse, rawResponse: _response.rawResponse };
         }
 
         if (_response.error.reason === "status-code") {
-            throw new errors.OrtaVoxError({
-                statusCode: _response.error.statusCode,
-                body: _response.error.body,
-                rawResponse: _response.rawResponse,
-            });
+            switch (_response.error.statusCode) {
+                case 401:
+                    throw new OrtaVox.UnauthorizedError(
+                        _response.error.body as OrtaVox.UnauthorizedErrorBody,
+                        _response.rawResponse,
+                    );
+                case 429:
+                    throw new OrtaVox.TooManyRequestsError(_response.error.body as unknown, _response.rawResponse);
+                default:
+                    throw new errors.OrtaVoxError({
+                        statusCode: _response.error.statusCode,
+                        body: _response.error.body,
+                        rawResponse: _response.rawResponse,
+                    });
+            }
         }
 
         switch (_response.error.reason) {
@@ -110,37 +120,36 @@ export class ToolsClient {
      * @param {ToolsClient.RequestOptions} requestOptions - Request-specific configuration.
      *
      * @throws {@link OrtaVox.BadRequestError}
+     * @throws {@link OrtaVox.UnauthorizedError}
+     * @throws {@link OrtaVox.TooManyRequestsError}
      *
      * @example
      *     await client.tools.create({
      *         name: "API request",
-     *         type: "end_call"
+     *         type: "api"
      *     })
      */
     public create(
         request: OrtaVox.CreateTool,
         requestOptions?: ToolsClient.RequestOptions,
-    ): core.HttpResponsePromise<OrtaVox.ToolResponse> {
+    ): core.HttpResponsePromise<OrtaVox.ToolDetailResponse> {
         return core.HttpResponsePromise.fromPromise(this.__create(request, requestOptions));
     }
 
     private async __create(
         request: OrtaVox.CreateTool,
         requestOptions?: ToolsClient.RequestOptions,
-    ): Promise<core.WithRawResponse<OrtaVox.ToolResponse>> {
+    ): Promise<core.WithRawResponse<OrtaVox.ToolDetailResponse>> {
         const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
             this._options?.headers,
-            mergeOnlyDefinedHeaders({
-                Authorization: await this._getAuthorizationHeader(),
-                "x-api-key": requestOptions?.apiKey ?? this._options?.apiKey,
-            }),
+            mergeOnlyDefinedHeaders({ Authorization: await this._getAuthorizationHeader() }),
             requestOptions?.headers,
         );
         const _response = await (this._options.fetcher ?? core.fetcher)({
             url: core.url.join(
                 (await core.Supplier.get(this._options.baseUrl)) ??
                     (await core.Supplier.get(this._options.environment)) ??
-                    environments.OrtaVoxEnvironment.Default,
+                    environments.OrtaVoxEnvironment.Production,
                 "v1/tools",
             ),
             method: "POST",
@@ -156,13 +165,20 @@ export class ToolsClient {
             logging: this._options.logging,
         });
         if (_response.ok) {
-            return { data: _response.body as OrtaVox.ToolResponse, rawResponse: _response.rawResponse };
+            return { data: _response.body as OrtaVox.ToolDetailResponse, rawResponse: _response.rawResponse };
         }
 
         if (_response.error.reason === "status-code") {
             switch (_response.error.statusCode) {
                 case 400:
                     throw new OrtaVox.BadRequestError(_response.error.body as unknown, _response.rawResponse);
+                case 401:
+                    throw new OrtaVox.UnauthorizedError(
+                        _response.error.body as OrtaVox.UnauthorizedErrorBody,
+                        _response.rawResponse,
+                    );
+                case 429:
+                    throw new OrtaVox.TooManyRequestsError(_response.error.body as unknown, _response.rawResponse);
                 default:
                     throw new errors.OrtaVoxError({
                         statusCode: _response.error.statusCode,
@@ -195,7 +211,9 @@ export class ToolsClient {
      * @param {OrtaVox.GetToolsRequest} request
      * @param {ToolsClient.RequestOptions} requestOptions - Request-specific configuration.
      *
+     * @throws {@link OrtaVox.UnauthorizedError}
      * @throws {@link OrtaVox.NotFoundError}
+     * @throws {@link OrtaVox.TooManyRequestsError}
      *
      * @example
      *     await client.tools.get({
@@ -205,28 +223,25 @@ export class ToolsClient {
     public get(
         request: OrtaVox.GetToolsRequest,
         requestOptions?: ToolsClient.RequestOptions,
-    ): core.HttpResponsePromise<OrtaVox.ToolResponse> {
+    ): core.HttpResponsePromise<OrtaVox.ToolDetailResponse> {
         return core.HttpResponsePromise.fromPromise(this.__get(request, requestOptions));
     }
 
     private async __get(
         request: OrtaVox.GetToolsRequest,
         requestOptions?: ToolsClient.RequestOptions,
-    ): Promise<core.WithRawResponse<OrtaVox.ToolResponse>> {
+    ): Promise<core.WithRawResponse<OrtaVox.ToolDetailResponse>> {
         const { id } = request;
         const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
             this._options?.headers,
-            mergeOnlyDefinedHeaders({
-                Authorization: await this._getAuthorizationHeader(),
-                "x-api-key": requestOptions?.apiKey ?? this._options?.apiKey,
-            }),
+            mergeOnlyDefinedHeaders({ Authorization: await this._getAuthorizationHeader() }),
             requestOptions?.headers,
         );
         const _response = await (this._options.fetcher ?? core.fetcher)({
             url: core.url.join(
                 (await core.Supplier.get(this._options.baseUrl)) ??
                     (await core.Supplier.get(this._options.environment)) ??
-                    environments.OrtaVoxEnvironment.Default,
+                    environments.OrtaVoxEnvironment.Production,
                 `v1/tools/${core.url.encodePathParam(id)}`,
             ),
             method: "GET",
@@ -239,13 +254,20 @@ export class ToolsClient {
             logging: this._options.logging,
         });
         if (_response.ok) {
-            return { data: _response.body as OrtaVox.ToolResponse, rawResponse: _response.rawResponse };
+            return { data: _response.body as OrtaVox.ToolDetailResponse, rawResponse: _response.rawResponse };
         }
 
         if (_response.error.reason === "status-code") {
             switch (_response.error.statusCode) {
+                case 401:
+                    throw new OrtaVox.UnauthorizedError(
+                        _response.error.body as OrtaVox.UnauthorizedErrorBody,
+                        _response.rawResponse,
+                    );
                 case 404:
                     throw new OrtaVox.NotFoundError(_response.error.body as unknown, _response.rawResponse);
+                case 429:
+                    throw new OrtaVox.TooManyRequestsError(_response.error.body as unknown, _response.rawResponse);
                 default:
                     throw new errors.OrtaVoxError({
                         statusCode: _response.error.statusCode,
@@ -273,13 +295,14 @@ export class ToolsClient {
     }
 
     /**
-     * Update a custom tool (cannot update default tools)
+     * Update a tool. Only the provided fields change.
      *
      * @param {OrtaVox.UpdateTool} request
      * @param {ToolsClient.RequestOptions} requestOptions - Request-specific configuration.
      *
-     * @throws {@link OrtaVox.BadRequestError}
+     * @throws {@link OrtaVox.UnauthorizedError}
      * @throws {@link OrtaVox.NotFoundError}
+     * @throws {@link OrtaVox.TooManyRequestsError}
      *
      * @example
      *     await client.tools.update({
@@ -289,28 +312,25 @@ export class ToolsClient {
     public update(
         request: OrtaVox.UpdateTool,
         requestOptions?: ToolsClient.RequestOptions,
-    ): core.HttpResponsePromise<OrtaVox.ToolResponse> {
+    ): core.HttpResponsePromise<OrtaVox.ToolDetailResponse> {
         return core.HttpResponsePromise.fromPromise(this.__update(request, requestOptions));
     }
 
     private async __update(
         request: OrtaVox.UpdateTool,
         requestOptions?: ToolsClient.RequestOptions,
-    ): Promise<core.WithRawResponse<OrtaVox.ToolResponse>> {
+    ): Promise<core.WithRawResponse<OrtaVox.ToolDetailResponse>> {
         const { id, ..._body } = request;
         const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
             this._options?.headers,
-            mergeOnlyDefinedHeaders({
-                Authorization: await this._getAuthorizationHeader(),
-                "x-api-key": requestOptions?.apiKey ?? this._options?.apiKey,
-            }),
+            mergeOnlyDefinedHeaders({ Authorization: await this._getAuthorizationHeader() }),
             requestOptions?.headers,
         );
         const _response = await (this._options.fetcher ?? core.fetcher)({
             url: core.url.join(
                 (await core.Supplier.get(this._options.baseUrl)) ??
                     (await core.Supplier.get(this._options.environment)) ??
-                    environments.OrtaVoxEnvironment.Default,
+                    environments.OrtaVoxEnvironment.Production,
                 `v1/tools/${core.url.encodePathParam(id)}`,
             ),
             method: "PUT",
@@ -326,15 +346,20 @@ export class ToolsClient {
             logging: this._options.logging,
         });
         if (_response.ok) {
-            return { data: _response.body as OrtaVox.ToolResponse, rawResponse: _response.rawResponse };
+            return { data: _response.body as OrtaVox.ToolDetailResponse, rawResponse: _response.rawResponse };
         }
 
         if (_response.error.reason === "status-code") {
             switch (_response.error.statusCode) {
-                case 400:
-                    throw new OrtaVox.BadRequestError(_response.error.body as unknown, _response.rawResponse);
+                case 401:
+                    throw new OrtaVox.UnauthorizedError(
+                        _response.error.body as OrtaVox.UnauthorizedErrorBody,
+                        _response.rawResponse,
+                    );
                 case 404:
                     throw new OrtaVox.NotFoundError(_response.error.body as unknown, _response.rawResponse);
+                case 429:
+                    throw new OrtaVox.TooManyRequestsError(_response.error.body as unknown, _response.rawResponse);
                 default:
                     throw new errors.OrtaVoxError({
                         statusCode: _response.error.statusCode,
@@ -362,13 +387,14 @@ export class ToolsClient {
     }
 
     /**
-     * Delete a custom tool (cannot delete default tools)
+     * Delete a tool. Agents that referenced it lose the link.
      *
      * @param {OrtaVox.DeleteToolsRequest} request
      * @param {ToolsClient.RequestOptions} requestOptions - Request-specific configuration.
      *
-     * @throws {@link OrtaVox.BadRequestError}
+     * @throws {@link OrtaVox.UnauthorizedError}
      * @throws {@link OrtaVox.NotFoundError}
+     * @throws {@link OrtaVox.TooManyRequestsError}
      *
      * @example
      *     await client.tools.delete({
@@ -378,28 +404,25 @@ export class ToolsClient {
     public delete(
         request: OrtaVox.DeleteToolsRequest,
         requestOptions?: ToolsClient.RequestOptions,
-    ): core.HttpResponsePromise<void> {
+    ): core.HttpResponsePromise<OrtaVox.ToolDeleteResponse> {
         return core.HttpResponsePromise.fromPromise(this.__delete(request, requestOptions));
     }
 
     private async __delete(
         request: OrtaVox.DeleteToolsRequest,
         requestOptions?: ToolsClient.RequestOptions,
-    ): Promise<core.WithRawResponse<void>> {
+    ): Promise<core.WithRawResponse<OrtaVox.ToolDeleteResponse>> {
         const { id } = request;
         const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
             this._options?.headers,
-            mergeOnlyDefinedHeaders({
-                Authorization: await this._getAuthorizationHeader(),
-                "x-api-key": requestOptions?.apiKey ?? this._options?.apiKey,
-            }),
+            mergeOnlyDefinedHeaders({ Authorization: await this._getAuthorizationHeader() }),
             requestOptions?.headers,
         );
         const _response = await (this._options.fetcher ?? core.fetcher)({
             url: core.url.join(
                 (await core.Supplier.get(this._options.baseUrl)) ??
                     (await core.Supplier.get(this._options.environment)) ??
-                    environments.OrtaVoxEnvironment.Default,
+                    environments.OrtaVoxEnvironment.Production,
                 `v1/tools/${core.url.encodePathParam(id)}`,
             ),
             method: "DELETE",
@@ -412,15 +435,20 @@ export class ToolsClient {
             logging: this._options.logging,
         });
         if (_response.ok) {
-            return { data: undefined, rawResponse: _response.rawResponse };
+            return { data: _response.body as OrtaVox.ToolDeleteResponse, rawResponse: _response.rawResponse };
         }
 
         if (_response.error.reason === "status-code") {
             switch (_response.error.statusCode) {
-                case 400:
-                    throw new OrtaVox.BadRequestError(_response.error.body as unknown, _response.rawResponse);
+                case 401:
+                    throw new OrtaVox.UnauthorizedError(
+                        _response.error.body as OrtaVox.UnauthorizedErrorBody,
+                        _response.rawResponse,
+                    );
                 case 404:
                     throw new OrtaVox.NotFoundError(_response.error.body as unknown, _response.rawResponse);
+                case 429:
+                    throw new OrtaVox.TooManyRequestsError(_response.error.body as unknown, _response.rawResponse);
                 default:
                     throw new errors.OrtaVoxError({
                         statusCode: _response.error.statusCode,

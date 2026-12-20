@@ -15,7 +15,7 @@ export declare namespace TelephonyClient {
 }
 
 /**
- * Phone number and SIP trunk management
+ * Import phone numbers and route inbound and outbound calls
  */
 export class TelephonyClient {
     protected readonly _options: TelephonyClient.Options;
@@ -30,40 +30,42 @@ export class TelephonyClient {
      * @param {OrtaVox.ImportNumberTelephonyRequest} request
      * @param {TelephonyClient.RequestOptions} requestOptions - Request-specific configuration.
      *
+     * @throws {@link OrtaVox.BadRequestError}
      * @throws {@link OrtaVox.UnauthorizedError}
+     * @throws {@link OrtaVox.NotFoundError}
      * @throws {@link OrtaVox.ConflictError}
+     * @throws {@link OrtaVox.TooManyRequestsError}
      *
      * @example
      *     await client.telephony.importNumber({
-     *         phone_number: "+14157774444",
-     *         termination_uri: "sip.uk.didlogic.net"
+     *         phoneNumber: "+14157774444",
+     *         terminationUri: "northwind.pstn.twilio.com",
+     *         sipAuthUsername: "93329",
+     *         sipAuthPassword: "@@DidlogicSip00@@"
      *     })
      */
     public importNumber(
         request: OrtaVox.ImportNumberTelephonyRequest,
         requestOptions?: TelephonyClient.RequestOptions,
-    ): core.HttpResponsePromise<OrtaVox.ImportNumberTelephonyResponse> {
+    ): core.HttpResponsePromise<OrtaVox.PhoneNumberEnvelope> {
         return core.HttpResponsePromise.fromPromise(this.__importNumber(request, requestOptions));
     }
 
     private async __importNumber(
         request: OrtaVox.ImportNumberTelephonyRequest,
         requestOptions?: TelephonyClient.RequestOptions,
-    ): Promise<core.WithRawResponse<OrtaVox.ImportNumberTelephonyResponse>> {
+    ): Promise<core.WithRawResponse<OrtaVox.PhoneNumberEnvelope>> {
         const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
             this._options?.headers,
-            mergeOnlyDefinedHeaders({
-                Authorization: await this._getAuthorizationHeader(),
-                "x-api-key": requestOptions?.apiKey ?? this._options?.apiKey,
-            }),
+            mergeOnlyDefinedHeaders({ Authorization: await this._getAuthorizationHeader() }),
             requestOptions?.headers,
         );
         const _response = await (this._options.fetcher ?? core.fetcher)({
             url: core.url.join(
                 (await core.Supplier.get(this._options.baseUrl)) ??
                     (await core.Supplier.get(this._options.environment)) ??
-                    environments.OrtaVoxEnvironment.Default,
-                "v1/telephony/import",
+                    environments.OrtaVoxEnvironment.Production,
+                "v1/phone-numbers/import",
             ),
             method: "POST",
             headers: _headers,
@@ -78,18 +80,24 @@ export class TelephonyClient {
             logging: this._options.logging,
         });
         if (_response.ok) {
-            return {
-                data: _response.body as OrtaVox.ImportNumberTelephonyResponse,
-                rawResponse: _response.rawResponse,
-            };
+            return { data: _response.body as OrtaVox.PhoneNumberEnvelope, rawResponse: _response.rawResponse };
         }
 
         if (_response.error.reason === "status-code") {
             switch (_response.error.statusCode) {
+                case 400:
+                    throw new OrtaVox.BadRequestError(_response.error.body as unknown, _response.rawResponse);
                 case 401:
-                    throw new OrtaVox.UnauthorizedError(_response.error.body as unknown, _response.rawResponse);
+                    throw new OrtaVox.UnauthorizedError(
+                        _response.error.body as OrtaVox.UnauthorizedErrorBody,
+                        _response.rawResponse,
+                    );
+                case 404:
+                    throw new OrtaVox.NotFoundError(_response.error.body as unknown, _response.rawResponse);
                 case 409:
                     throw new OrtaVox.ConflictError(_response.error.body as unknown, _response.rawResponse);
+                case 429:
+                    throw new OrtaVox.TooManyRequestsError(_response.error.body as unknown, _response.rawResponse);
                 default:
                     throw new errors.OrtaVoxError({
                         statusCode: _response.error.statusCode,
@@ -107,7 +115,7 @@ export class TelephonyClient {
                     rawResponse: _response.rawResponse,
                 });
             case "timeout":
-                throw new errors.OrtaVoxTimeoutError("Timeout exceeded when calling POST /v1/telephony/import.");
+                throw new errors.OrtaVoxTimeoutError("Timeout exceeded when calling POST /v1/phone-numbers/import.");
             case "unknown":
                 throw new errors.OrtaVoxError({
                     message: _response.error.errorMessage,
@@ -119,49 +127,38 @@ export class TelephonyClient {
     /**
      * Retrieve a list of all phone numbers configured for SIP trunking within your organization, including their bound agents and current authentication state.
      *
-     * @param {OrtaVox.ListNumbersTelephonyRequest} request
      * @param {TelephonyClient.RequestOptions} requestOptions - Request-specific configuration.
      *
      * @throws {@link OrtaVox.UnauthorizedError}
+     * @throws {@link OrtaVox.TooManyRequestsError}
      *
      * @example
      *     await client.telephony.listNumbers()
      */
     public listNumbers(
-        request: OrtaVox.ListNumbersTelephonyRequest = {},
         requestOptions?: TelephonyClient.RequestOptions,
-    ): core.HttpResponsePromise<void> {
-        return core.HttpResponsePromise.fromPromise(this.__listNumbers(request, requestOptions));
+    ): core.HttpResponsePromise<OrtaVox.PhoneNumberListEnvelope> {
+        return core.HttpResponsePromise.fromPromise(this.__listNumbers(requestOptions));
     }
 
     private async __listNumbers(
-        request: OrtaVox.ListNumbersTelephonyRequest = {},
         requestOptions?: TelephonyClient.RequestOptions,
-    ): Promise<core.WithRawResponse<void>> {
-        const { limit } = request;
-        const _queryParams: Record<string, string | string[] | object | object[] | null> = {};
-        if (limit != null) {
-            _queryParams.limit = limit.toString();
-        }
-
+    ): Promise<core.WithRawResponse<OrtaVox.PhoneNumberListEnvelope>> {
         const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
             this._options?.headers,
-            mergeOnlyDefinedHeaders({
-                Authorization: await this._getAuthorizationHeader(),
-                "x-api-key": requestOptions?.apiKey ?? this._options?.apiKey,
-            }),
+            mergeOnlyDefinedHeaders({ Authorization: await this._getAuthorizationHeader() }),
             requestOptions?.headers,
         );
         const _response = await (this._options.fetcher ?? core.fetcher)({
             url: core.url.join(
                 (await core.Supplier.get(this._options.baseUrl)) ??
                     (await core.Supplier.get(this._options.environment)) ??
-                    environments.OrtaVoxEnvironment.Default,
-                "v1/telephony/numbers",
+                    environments.OrtaVoxEnvironment.Production,
+                "v1/phone-numbers",
             ),
             method: "GET",
             headers: _headers,
-            queryParameters: { ..._queryParams, ...requestOptions?.queryParams },
+            queryParameters: requestOptions?.queryParams,
             timeoutMs: (requestOptions?.timeoutInSeconds ?? this._options?.timeoutInSeconds ?? 60) * 1000,
             maxRetries: requestOptions?.maxRetries ?? this._options?.maxRetries,
             abortSignal: requestOptions?.abortSignal,
@@ -169,13 +166,18 @@ export class TelephonyClient {
             logging: this._options.logging,
         });
         if (_response.ok) {
-            return { data: undefined, rawResponse: _response.rawResponse };
+            return { data: _response.body as OrtaVox.PhoneNumberListEnvelope, rawResponse: _response.rawResponse };
         }
 
         if (_response.error.reason === "status-code") {
             switch (_response.error.statusCode) {
                 case 401:
-                    throw new OrtaVox.UnauthorizedError(_response.error.body as unknown, _response.rawResponse);
+                    throw new OrtaVox.UnauthorizedError(
+                        _response.error.body as OrtaVox.UnauthorizedErrorBody,
+                        _response.rawResponse,
+                    );
+                case 429:
+                    throw new OrtaVox.TooManyRequestsError(_response.error.body as unknown, _response.rawResponse);
                 default:
                     throw new errors.OrtaVoxError({
                         statusCode: _response.error.statusCode,
@@ -193,7 +195,7 @@ export class TelephonyClient {
                     rawResponse: _response.rawResponse,
                 });
             case "timeout":
-                throw new errors.OrtaVoxTimeoutError("Timeout exceeded when calling GET /v1/telephony/numbers.");
+                throw new errors.OrtaVoxTimeoutError("Timeout exceeded when calling GET /v1/phone-numbers.");
             case "unknown":
                 throw new errors.OrtaVoxError({
                     message: _response.error.errorMessage,
@@ -210,38 +212,36 @@ export class TelephonyClient {
      *
      * @throws {@link OrtaVox.UnauthorizedError}
      * @throws {@link OrtaVox.NotFoundError}
+     * @throws {@link OrtaVox.TooManyRequestsError}
      *
      * @example
      *     await client.telephony.getNumber({
-     *         phoneNumber: "+14157774444"
+     *         id: "id"
      *     })
      */
     public getNumber(
         request: OrtaVox.GetNumberTelephonyRequest,
         requestOptions?: TelephonyClient.RequestOptions,
-    ): core.HttpResponsePromise<void> {
+    ): core.HttpResponsePromise<OrtaVox.PhoneNumberEnvelope> {
         return core.HttpResponsePromise.fromPromise(this.__getNumber(request, requestOptions));
     }
 
     private async __getNumber(
         request: OrtaVox.GetNumberTelephonyRequest,
         requestOptions?: TelephonyClient.RequestOptions,
-    ): Promise<core.WithRawResponse<void>> {
-        const { phoneNumber } = request;
+    ): Promise<core.WithRawResponse<OrtaVox.PhoneNumberEnvelope>> {
+        const { id } = request;
         const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
             this._options?.headers,
-            mergeOnlyDefinedHeaders({
-                Authorization: await this._getAuthorizationHeader(),
-                "x-api-key": requestOptions?.apiKey ?? this._options?.apiKey,
-            }),
+            mergeOnlyDefinedHeaders({ Authorization: await this._getAuthorizationHeader() }),
             requestOptions?.headers,
         );
         const _response = await (this._options.fetcher ?? core.fetcher)({
             url: core.url.join(
                 (await core.Supplier.get(this._options.baseUrl)) ??
                     (await core.Supplier.get(this._options.environment)) ??
-                    environments.OrtaVoxEnvironment.Default,
-                `v1/telephony/numbers/${core.url.encodePathParam(phoneNumber)}`,
+                    environments.OrtaVoxEnvironment.Production,
+                `v1/phone-numbers/${core.url.encodePathParam(id)}`,
             ),
             method: "GET",
             headers: _headers,
@@ -253,15 +253,20 @@ export class TelephonyClient {
             logging: this._options.logging,
         });
         if (_response.ok) {
-            return { data: undefined, rawResponse: _response.rawResponse };
+            return { data: _response.body as OrtaVox.PhoneNumberEnvelope, rawResponse: _response.rawResponse };
         }
 
         if (_response.error.reason === "status-code") {
             switch (_response.error.statusCode) {
                 case 401:
-                    throw new OrtaVox.UnauthorizedError(_response.error.body as unknown, _response.rawResponse);
+                    throw new OrtaVox.UnauthorizedError(
+                        _response.error.body as OrtaVox.UnauthorizedErrorBody,
+                        _response.rawResponse,
+                    );
                 case 404:
                     throw new OrtaVox.NotFoundError(_response.error.body as unknown, _response.rawResponse);
+                case 429:
+                    throw new OrtaVox.TooManyRequestsError(_response.error.body as unknown, _response.rawResponse);
                 default:
                     throw new errors.OrtaVoxError({
                         statusCode: _response.error.statusCode,
@@ -279,9 +284,7 @@ export class TelephonyClient {
                     rawResponse: _response.rawResponse,
                 });
             case "timeout":
-                throw new errors.OrtaVoxTimeoutError(
-                    "Timeout exceeded when calling GET /v1/telephony/numbers/{phoneNumber}.",
-                );
+                throw new errors.OrtaVoxTimeoutError("Timeout exceeded when calling GET /v1/phone-numbers/{id}.");
             case "unknown":
                 throw new errors.OrtaVoxError({
                     message: _response.error.errorMessage,
@@ -298,38 +301,36 @@ export class TelephonyClient {
      *
      * @throws {@link OrtaVox.UnauthorizedError}
      * @throws {@link OrtaVox.NotFoundError}
+     * @throws {@link OrtaVox.TooManyRequestsError}
      *
      * @example
      *     await client.telephony.deleteNumber({
-     *         phoneNumber: "+14157774444"
+     *         id: "id"
      *     })
      */
     public deleteNumber(
         request: OrtaVox.DeleteNumberTelephonyRequest,
         requestOptions?: TelephonyClient.RequestOptions,
-    ): core.HttpResponsePromise<void> {
+    ): core.HttpResponsePromise<OrtaVox.PhoneNumberDeletedEnvelope> {
         return core.HttpResponsePromise.fromPromise(this.__deleteNumber(request, requestOptions));
     }
 
     private async __deleteNumber(
         request: OrtaVox.DeleteNumberTelephonyRequest,
         requestOptions?: TelephonyClient.RequestOptions,
-    ): Promise<core.WithRawResponse<void>> {
-        const { phoneNumber } = request;
+    ): Promise<core.WithRawResponse<OrtaVox.PhoneNumberDeletedEnvelope>> {
+        const { id } = request;
         const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
             this._options?.headers,
-            mergeOnlyDefinedHeaders({
-                Authorization: await this._getAuthorizationHeader(),
-                "x-api-key": requestOptions?.apiKey ?? this._options?.apiKey,
-            }),
+            mergeOnlyDefinedHeaders({ Authorization: await this._getAuthorizationHeader() }),
             requestOptions?.headers,
         );
         const _response = await (this._options.fetcher ?? core.fetcher)({
             url: core.url.join(
                 (await core.Supplier.get(this._options.baseUrl)) ??
                     (await core.Supplier.get(this._options.environment)) ??
-                    environments.OrtaVoxEnvironment.Default,
-                `v1/telephony/numbers/${core.url.encodePathParam(phoneNumber)}`,
+                    environments.OrtaVoxEnvironment.Production,
+                `v1/phone-numbers/${core.url.encodePathParam(id)}`,
             ),
             method: "DELETE",
             headers: _headers,
@@ -341,15 +342,20 @@ export class TelephonyClient {
             logging: this._options.logging,
         });
         if (_response.ok) {
-            return { data: undefined, rawResponse: _response.rawResponse };
+            return { data: _response.body as OrtaVox.PhoneNumberDeletedEnvelope, rawResponse: _response.rawResponse };
         }
 
         if (_response.error.reason === "status-code") {
             switch (_response.error.statusCode) {
                 case 401:
-                    throw new OrtaVox.UnauthorizedError(_response.error.body as unknown, _response.rawResponse);
+                    throw new OrtaVox.UnauthorizedError(
+                        _response.error.body as OrtaVox.UnauthorizedErrorBody,
+                        _response.rawResponse,
+                    );
                 case 404:
                     throw new OrtaVox.NotFoundError(_response.error.body as unknown, _response.rawResponse);
+                case 429:
+                    throw new OrtaVox.TooManyRequestsError(_response.error.body as unknown, _response.rawResponse);
                 default:
                     throw new errors.OrtaVoxError({
                         statusCode: _response.error.statusCode,
@@ -367,9 +373,7 @@ export class TelephonyClient {
                     rawResponse: _response.rawResponse,
                 });
             case "timeout":
-                throw new errors.OrtaVoxTimeoutError(
-                    "Timeout exceeded when calling DELETE /v1/telephony/numbers/{phoneNumber}.",
-                );
+                throw new errors.OrtaVoxTimeoutError("Timeout exceeded when calling DELETE /v1/phone-numbers/{id}.");
             case "unknown":
                 throw new errors.OrtaVoxError({
                     message: _response.error.errorMessage,
@@ -384,40 +388,39 @@ export class TelephonyClient {
      * @param {OrtaVox.UpdateNumberTelephonyRequest} request
      * @param {TelephonyClient.RequestOptions} requestOptions - Request-specific configuration.
      *
+     * @throws {@link OrtaVox.BadRequestError}
      * @throws {@link OrtaVox.UnauthorizedError}
      * @throws {@link OrtaVox.NotFoundError}
+     * @throws {@link OrtaVox.TooManyRequestsError}
      *
      * @example
      *     await client.telephony.updateNumber({
-     *         phoneNumber: "+14157774444"
+     *         id: "id"
      *     })
      */
     public updateNumber(
         request: OrtaVox.UpdateNumberTelephonyRequest,
         requestOptions?: TelephonyClient.RequestOptions,
-    ): core.HttpResponsePromise<void> {
+    ): core.HttpResponsePromise<OrtaVox.PhoneNumberEnvelope> {
         return core.HttpResponsePromise.fromPromise(this.__updateNumber(request, requestOptions));
     }
 
     private async __updateNumber(
         request: OrtaVox.UpdateNumberTelephonyRequest,
         requestOptions?: TelephonyClient.RequestOptions,
-    ): Promise<core.WithRawResponse<void>> {
-        const { phoneNumber, ..._body } = request;
+    ): Promise<core.WithRawResponse<OrtaVox.PhoneNumberEnvelope>> {
+        const { id, ..._body } = request;
         const _headers: core.Fetcher.Args["headers"] = mergeHeaders(
             this._options?.headers,
-            mergeOnlyDefinedHeaders({
-                Authorization: await this._getAuthorizationHeader(),
-                "x-api-key": requestOptions?.apiKey ?? this._options?.apiKey,
-            }),
+            mergeOnlyDefinedHeaders({ Authorization: await this._getAuthorizationHeader() }),
             requestOptions?.headers,
         );
         const _response = await (this._options.fetcher ?? core.fetcher)({
             url: core.url.join(
                 (await core.Supplier.get(this._options.baseUrl)) ??
                     (await core.Supplier.get(this._options.environment)) ??
-                    environments.OrtaVoxEnvironment.Default,
-                `v1/telephony/numbers/${core.url.encodePathParam(phoneNumber)}`,
+                    environments.OrtaVoxEnvironment.Production,
+                `v1/phone-numbers/${core.url.encodePathParam(id)}`,
             ),
             method: "PATCH",
             headers: _headers,
@@ -432,15 +435,22 @@ export class TelephonyClient {
             logging: this._options.logging,
         });
         if (_response.ok) {
-            return { data: undefined, rawResponse: _response.rawResponse };
+            return { data: _response.body as OrtaVox.PhoneNumberEnvelope, rawResponse: _response.rawResponse };
         }
 
         if (_response.error.reason === "status-code") {
             switch (_response.error.statusCode) {
+                case 400:
+                    throw new OrtaVox.BadRequestError(_response.error.body as unknown, _response.rawResponse);
                 case 401:
-                    throw new OrtaVox.UnauthorizedError(_response.error.body as unknown, _response.rawResponse);
+                    throw new OrtaVox.UnauthorizedError(
+                        _response.error.body as OrtaVox.UnauthorizedErrorBody,
+                        _response.rawResponse,
+                    );
                 case 404:
                     throw new OrtaVox.NotFoundError(_response.error.body as unknown, _response.rawResponse);
+                case 429:
+                    throw new OrtaVox.TooManyRequestsError(_response.error.body as unknown, _response.rawResponse);
                 default:
                     throw new errors.OrtaVoxError({
                         statusCode: _response.error.statusCode,
@@ -458,9 +468,7 @@ export class TelephonyClient {
                     rawResponse: _response.rawResponse,
                 });
             case "timeout":
-                throw new errors.OrtaVoxTimeoutError(
-                    "Timeout exceeded when calling PATCH /v1/telephony/numbers/{phoneNumber}.",
-                );
+                throw new errors.OrtaVoxTimeoutError("Timeout exceeded when calling PATCH /v1/phone-numbers/{id}.");
             case "unknown":
                 throw new errors.OrtaVoxError({
                     message: _response.error.errorMessage,

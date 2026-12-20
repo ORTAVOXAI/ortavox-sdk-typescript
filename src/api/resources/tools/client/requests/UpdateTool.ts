@@ -11,7 +11,7 @@ export interface UpdateTool {
     id: string;
     name?: string;
     description?: string;
-    goodbye_message?: string;
+    goodbyeMessage?: string;
     url?: string;
     method?: UpdateTool.Method;
     headers?: Record<string, unknown>;

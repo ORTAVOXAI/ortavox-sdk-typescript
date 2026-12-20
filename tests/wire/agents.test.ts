@@ -5,48 +5,151 @@ import { OrtaVoxClient } from "../../src/Client";
 import { mockServerPool } from "../mock-server/MockServerPool";
 
 describe("AgentsClient", () => {
-    test("list", async () => {
+    test("list (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
 
-        server.mockEndpoint().get("/v1/agents").respondWith().statusCode(200).build();
+        const rawResponseBody = {
+            data: [
+                {
+                    id: "7f3c2a10-5b4e-4c8d-9e21-0d6f8a1b2c3d",
+                    name: "Alex – Northwind Support",
+                    organizationId: "c0a8012e-7d3b-4f6a-9b1c-2e5d8f7a6b4c",
+                    model: {
+                        provider: "google",
+                        model: "gemini-3.5-flash",
+                        systemPrompt:
+                            "You are Alex, the customer support voice assistant for Northwind Bikes. Help callers with order status, returns and store hours. Keep answers short and friendly.",
+                        temperature: 0.8,
+                        maxTokens: 250,
+                        toolsIds: ["780d835b-19ec-47b2-89fc-c3c76a8f095e", "3c8575ef-3d01-4c61-8434-91723afa0607"],
+                    },
+                    voice: {
+                        provider: "elevenlabs",
+                        model: "eleven_turbo_v2_5",
+                        voiceId: "SHJeg1jtED7EW6Zr6rHc",
+                        voiceSettings: {
+                            stability: 0.5,
+                            similarity_boost: 0.75,
+                            style: 0,
+                            speed: 1,
+                            use_speaker_boost: false,
+                        },
+                        encoding: "mp3_22050_32",
+                    },
+                    transcriber: {
+                        provider: "speechmatics",
+                        model: "standard",
+                        language: "en",
+                        operatingPoint: "standard",
+                    },
+                    createdAt: "2026-11-07T12:18:00Z",
+                    updatedAt: "2026-11-07T12:25:00Z",
+                },
+            ],
+            meta: { timestamp: "2026-11-07T12:25:00Z", userId: "5b9e7c21-4d3a-4f8e-a1c6-9d2b7e4f0a13", total: 1 },
+        };
+        server.mockEndpoint().get("/v1/agents").respondWith().statusCode(200).jsonBody(rawResponseBody).build();
 
         const response = await client.agents.list();
-        expect(response).toEqual(undefined);
+        expect(response).toEqual({
+            data: [
+                {
+                    id: "7f3c2a10-5b4e-4c8d-9e21-0d6f8a1b2c3d",
+                    name: "Alex \u2013 Northwind Support",
+                    organizationId: "c0a8012e-7d3b-4f6a-9b1c-2e5d8f7a6b4c",
+                    model: {
+                        provider: "google",
+                        model: "gemini-3.5-flash",
+                        systemPrompt:
+                            "You are Alex, the customer support voice assistant for Northwind Bikes. Help callers with order status, returns and store hours. Keep answers short and friendly.",
+                        temperature: 0.8,
+                        maxTokens: 250,
+                        toolsIds: ["780d835b-19ec-47b2-89fc-c3c76a8f095e", "3c8575ef-3d01-4c61-8434-91723afa0607"],
+                    },
+                    voice: {
+                        provider: "elevenlabs",
+                        model: "eleven_turbo_v2_5",
+                        voiceId: "SHJeg1jtED7EW6Zr6rHc",
+                        voiceSettings: {
+                            stability: 0.5,
+                            similarity_boost: 0.75,
+                            style: 0,
+                            speed: 1,
+                            use_speaker_boost: false,
+                        },
+                        encoding: "mp3_22050_32",
+                    },
+                    transcriber: {
+                        provider: "speechmatics",
+                        model: "standard",
+                        language: "en",
+                        operatingPoint: "standard",
+                    },
+                    createdAt: "2026-11-07T12:18:00Z",
+                    updatedAt: "2026-11-07T12:25:00Z",
+                },
+            ],
+            meta: {
+                timestamp: "2026-11-07T12:25:00Z",
+                userId: "5b9e7c21-4d3a-4f8e-a1c6-9d2b7e4f0a13",
+                total: 1,
+            },
+        });
+    });
+
+    test("list (2)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+
+        const rawResponseBody = { error: { code: "UNAUTHORIZED", message: "message" }, meta: {} };
+        server.mockEndpoint().get("/v1/agents").respondWith().statusCode(401).jsonBody(rawResponseBody).build();
+
+        await expect(async () => {
+            return await client.agents.list();
+        }).rejects.toThrow(OrtaVox.UnauthorizedError);
+    });
+
+    test("list (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server.mockEndpoint().get("/v1/agents").respondWith().statusCode(429).jsonBody(rawResponseBody).build();
+
+        await expect(async () => {
+            return await client.agents.list();
+        }).rejects.toThrow(OrtaVox.TooManyRequestsError);
     });
 
     test("create (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
         const rawRequestBody = {
             name: "Support Agent",
             transcriber: { provider: "deepgram", model: "nova-3", language: "en" },
             model: {
                 provider: "openai",
                 model: "gpt-4o-mini",
-                system_prompt: "You are a helpful AI assistant",
+                systemPrompt: "You are a helpful AI assistant",
                 temperature: 1.1,
-                max_tokens: 1.1,
+                maxTokens: 1.1,
             },
-            voice: { provider: "elevenlabs", voice_id: "dqzVFKHwZvR9YMQoFM67", model: "eleven_turbo_v2_5" },
+            voice: { provider: "elevenlabs", voiceId: "dqzVFKHwZvR9YMQoFM67", model: "eleven_turbo_v2_5" },
         };
         const rawResponseBody = {
             data: {
-                id: "id",
-                name: "name",
-                organizationId: "organizationId",
-                configuration: {
-                    model: { key: "value" },
-                    voice: { key: "value" },
-                    transcriber: { key: "value" },
-                    start_message: "start_message",
-                    start_message_mode: "start_message_mode",
-                    max_call_duration: 1.1,
-                },
-                createdAt: "2024-01-15T09:30:00Z",
-                updatedAt: "2024-01-15T09:30:00Z",
+                id: "7f3c2a10-5b4e-4c8d-9e21-0d6f8a1b2c3d",
+                name: "Alex – Northwind Support",
+                organizationId: "c0a8012e-7d3b-4f6a-9b1c-2e5d8f7a6b4c",
+                createdAt: "2026-11-07T12:18:00Z",
+                updatedAt: "2026-11-07T12:18:00Z",
             },
-            meta: { timestamp: "timestamp" },
+            meta: {
+                timestamp: "2026-11-07T12:18:00Z",
+                userId: "5b9e7c21-4d3a-4f8e-a1c6-9d2b7e4f0a13",
+                organizationId: "c0a8012e-7d3b-4f6a-9b1c-2e5d8f7a6b4c",
+            },
         };
         server
             .mockEndpoint()
@@ -67,58 +170,40 @@ describe("AgentsClient", () => {
             model: {
                 provider: "openai",
                 model: "gpt-4o-mini",
-                system_prompt: "You are a helpful AI assistant",
+                systemPrompt: "You are a helpful AI assistant",
                 temperature: 1.1,
-                max_tokens: 1.1,
+                maxTokens: 1.1,
             },
             voice: {
                 provider: "elevenlabs",
-                voice_id: "dqzVFKHwZvR9YMQoFM67",
+                voiceId: "dqzVFKHwZvR9YMQoFM67",
                 model: "eleven_turbo_v2_5",
             },
         });
         expect(response).toEqual({
             data: {
-                id: "id",
-                name: "name",
-                organizationId: "organizationId",
-                configuration: {
-                    model: {
-                        key: "value",
-                    },
-                    voice: {
-                        key: "value",
-                    },
-                    transcriber: {
-                        key: "value",
-                    },
-                    start_message: "start_message",
-                    start_message_mode: "start_message_mode",
-                    max_call_duration: 1.1,
-                },
-                createdAt: "2024-01-15T09:30:00Z",
-                updatedAt: "2024-01-15T09:30:00Z",
+                id: "7f3c2a10-5b4e-4c8d-9e21-0d6f8a1b2c3d",
+                name: "Alex \u2013 Northwind Support",
+                organizationId: "c0a8012e-7d3b-4f6a-9b1c-2e5d8f7a6b4c",
+                createdAt: "2026-11-07T12:18:00Z",
+                updatedAt: "2026-11-07T12:18:00Z",
             },
             meta: {
-                timestamp: "timestamp",
+                timestamp: "2026-11-07T12:18:00Z",
+                userId: "5b9e7c21-4d3a-4f8e-a1c6-9d2b7e4f0a13",
+                organizationId: "c0a8012e-7d3b-4f6a-9b1c-2e5d8f7a6b4c",
             },
         });
     });
 
     test("create (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
         const rawRequestBody = {
             name: "name",
             transcriber: { provider: "deepgram", model: "model", language: "en" },
-            model: {
-                provider: "openai",
-                model: "model",
-                system_prompt: "system_prompt",
-                temperature: 2,
-                max_tokens: 1.1,
-            },
-            voice: { provider: "elevenlabs", voice_id: "voice_id", model: "model" },
+            model: { provider: "openai", model: "model", systemPrompt: "systemPrompt", temperature: 2, maxTokens: 1.1 },
+            voice: { provider: "elevenlabs", voiceId: "voiceId", model: "model" },
         };
         const rawResponseBody = { key: "value" };
         server
@@ -141,13 +226,13 @@ describe("AgentsClient", () => {
                 model: {
                     provider: "openai",
                     model: "model",
-                    system_prompt: "system_prompt",
+                    systemPrompt: "systemPrompt",
                     temperature: 2,
-                    max_tokens: 1.1,
+                    maxTokens: 1.1,
                 },
                 voice: {
                     provider: "elevenlabs",
-                    voice_id: "voice_id",
+                    voiceId: "voiceId",
                     model: "model",
                 },
             });
@@ -156,20 +241,14 @@ describe("AgentsClient", () => {
 
     test("create (3)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
         const rawRequestBody = {
             name: "name",
             transcriber: { provider: "deepgram", model: "model", language: "en" },
-            model: {
-                provider: "openai",
-                model: "model",
-                system_prompt: "system_prompt",
-                temperature: 2,
-                max_tokens: 1.1,
-            },
-            voice: { provider: "elevenlabs", voice_id: "voice_id", model: "model" },
+            model: { provider: "openai", model: "model", systemPrompt: "systemPrompt", temperature: 2, maxTokens: 1.1 },
+            voice: { provider: "elevenlabs", voiceId: "voiceId", model: "model" },
         };
-        const rawResponseBody = { key: "value" };
+        const rawResponseBody = { error: { code: "UNAUTHORIZED", message: "message" }, meta: {} };
         server
             .mockEndpoint()
             .post("/v1/agents")
@@ -190,34 +269,231 @@ describe("AgentsClient", () => {
                 model: {
                     provider: "openai",
                     model: "model",
-                    system_prompt: "system_prompt",
+                    systemPrompt: "systemPrompt",
                     temperature: 2,
-                    max_tokens: 1.1,
+                    maxTokens: 1.1,
                 },
                 voice: {
                     provider: "elevenlabs",
-                    voice_id: "voice_id",
+                    voiceId: "voiceId",
                     model: "model",
                 },
             });
         }).rejects.toThrow(OrtaVox.UnauthorizedError);
     });
 
+    test("create (4)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = {
+            name: "name",
+            transcriber: { provider: "deepgram", model: "model", language: "en" },
+            model: { provider: "openai", model: "model", systemPrompt: "systemPrompt", temperature: 2, maxTokens: 1.1 },
+            voice: { provider: "elevenlabs", voiceId: "voiceId", model: "model" },
+        };
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .post("/v1/agents")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(429)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.agents.create({
+                name: "name",
+                transcriber: {
+                    provider: "deepgram",
+                    model: "model",
+                    language: "en",
+                },
+                model: {
+                    provider: "openai",
+                    model: "model",
+                    systemPrompt: "systemPrompt",
+                    temperature: 2,
+                    maxTokens: 1.1,
+                },
+                voice: {
+                    provider: "elevenlabs",
+                    voiceId: "voiceId",
+                    model: "model",
+                },
+            });
+        }).rejects.toThrow(OrtaVox.TooManyRequestsError);
+    });
+
     test("get (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
 
-        server.mockEndpoint().get("/v1/agents/agentId").respondWith().statusCode(200).build();
+        const rawResponseBody = {
+            data: {
+                startMessage: "Hello! How can I help you today?",
+                startMessageMode: "agent",
+                backgroundSound: "OFFICE_AMBIENCE",
+                backgroundSoundVolume: 1,
+                maxCallDuration: 600,
+                endCallAfterSilence: 20,
+                endCallEnabled: true,
+                interruptionSensitivity: 1,
+                responsiveness: 0.7,
+                voicemailDetection: { enabled: false },
+                postAnalysis: {
+                    enabled: true,
+                    model: "model",
+                    instructions: "Summarise the call in two sentences and record the order number if one was given.",
+                },
+                compliance: { recordCall: true },
+                id: "7f3c2a10-5b4e-4c8d-9e21-0d6f8a1b2c3d",
+                name: "Alex – Northwind Support",
+                organizationId: "c0a8012e-7d3b-4f6a-9b1c-2e5d8f7a6b4c",
+                transcriber: {
+                    provider: "speechmatics",
+                    model: "standard",
+                    language: "en",
+                    operatingPoint: "standard",
+                    detectLanguage: true,
+                },
+                model: {
+                    provider: "google",
+                    model: "gemini-3.5-flash",
+                    systemPrompt:
+                        "You are Alex, the customer support voice assistant for Northwind Bikes. Help callers with order status, returns and store hours. Keep answers short and friendly.",
+                    temperature: 0.8,
+                    maxTokens: 250,
+                    toolsIds: ["780d835b-19ec-47b2-89fc-c3c76a8f095e", "3c8575ef-3d01-4c61-8434-91723afa0607"],
+                    topP: 1.1,
+                    topK: 1.1,
+                    reasoningEffort: "none",
+                },
+                voice: {
+                    provider: "elevenlabs",
+                    model: "eleven_turbo_v2_5",
+                    voiceId: "SHJeg1jtED7EW6Zr6rHc",
+                    voice: "voice",
+                    voiceSettings: {
+                        stability: 0.5,
+                        similarity_boost: 0.75,
+                        style: 0,
+                        speed: 1,
+                        use_speaker_boost: false,
+                    },
+                    encoding: "mp3_22050_32",
+                    speed: 1.1,
+                },
+                knowledgeBaseIds: ["knowledgeBaseIds"],
+                kbRetrievalMode: "auto",
+                kbTopK: 3,
+                kbSimilarityThreshold: 0.6,
+                kbEnableReranking: true,
+                kbEnableKeywordSearch: true,
+                kbPreloadMaxTokens: 2000,
+                createdAt: "2026-11-07T12:18:00Z",
+                updatedAt: "2026-11-07T12:25:00Z",
+            },
+            meta: { timestamp: "2026-11-07T12:25:00Z", organizationId: "c0a8012e-7d3b-4f6a-9b1c-2e5d8f7a6b4c" },
+        };
+        server.mockEndpoint().get("/v1/agents/agentId").respondWith().statusCode(200).jsonBody(rawResponseBody).build();
 
         const response = await client.agents.get({
             agentId: "agentId",
         });
-        expect(response).toEqual(undefined);
+        expect(response).toEqual({
+            data: {
+                startMessage: "Hello! How can I help you today?",
+                startMessageMode: "agent",
+                backgroundSound: "OFFICE_AMBIENCE",
+                backgroundSoundVolume: 1,
+                maxCallDuration: 600,
+                endCallAfterSilence: 20,
+                endCallEnabled: true,
+                interruptionSensitivity: 1,
+                responsiveness: 0.7,
+                voicemailDetection: {
+                    enabled: false,
+                },
+                postAnalysis: {
+                    enabled: true,
+                    model: "model",
+                    instructions: "Summarise the call in two sentences and record the order number if one was given.",
+                },
+                compliance: {
+                    recordCall: true,
+                },
+                id: "7f3c2a10-5b4e-4c8d-9e21-0d6f8a1b2c3d",
+                name: "Alex \u2013 Northwind Support",
+                organizationId: "c0a8012e-7d3b-4f6a-9b1c-2e5d8f7a6b4c",
+                transcriber: {
+                    provider: "speechmatics",
+                    model: "standard",
+                    language: "en",
+                    operatingPoint: "standard",
+                    detectLanguage: true,
+                },
+                model: {
+                    provider: "google",
+                    model: "gemini-3.5-flash",
+                    systemPrompt:
+                        "You are Alex, the customer support voice assistant for Northwind Bikes. Help callers with order status, returns and store hours. Keep answers short and friendly.",
+                    temperature: 0.8,
+                    maxTokens: 250,
+                    toolsIds: ["780d835b-19ec-47b2-89fc-c3c76a8f095e", "3c8575ef-3d01-4c61-8434-91723afa0607"],
+                    topP: 1.1,
+                    topK: 1.1,
+                    reasoningEffort: "none",
+                },
+                voice: {
+                    provider: "elevenlabs",
+                    model: "eleven_turbo_v2_5",
+                    voiceId: "SHJeg1jtED7EW6Zr6rHc",
+                    voice: "voice",
+                    voiceSettings: {
+                        stability: 0.5,
+                        similarity_boost: 0.75,
+                        style: 0,
+                        speed: 1,
+                        use_speaker_boost: false,
+                    },
+                    encoding: "mp3_22050_32",
+                    speed: 1.1,
+                },
+                knowledgeBaseIds: ["knowledgeBaseIds"],
+                kbRetrievalMode: "auto",
+                kbTopK: 3,
+                kbSimilarityThreshold: 0.6,
+                kbEnableReranking: true,
+                kbEnableKeywordSearch: true,
+                kbPreloadMaxTokens: 2000,
+                createdAt: "2026-11-07T12:18:00Z",
+                updatedAt: "2026-11-07T12:25:00Z",
+            },
+            meta: {
+                timestamp: "2026-11-07T12:25:00Z",
+                organizationId: "c0a8012e-7d3b-4f6a-9b1c-2e5d8f7a6b4c",
+            },
+        });
     });
 
     test("get (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+
+        const rawResponseBody = { error: { code: "UNAUTHORIZED", message: "message" }, meta: {} };
+        server.mockEndpoint().get("/v1/agents/agentId").respondWith().statusCode(401).jsonBody(rawResponseBody).build();
+
+        await expect(async () => {
+            return await client.agents.get({
+                agentId: "agentId",
+            });
+        }).rejects.toThrow(OrtaVox.UnauthorizedError);
+    });
+
+    test("get (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
 
         const rawResponseBody = { key: "value" };
         server.mockEndpoint().get("/v1/agents/agentId").respondWith().statusCode(404).jsonBody(rawResponseBody).build();
@@ -229,84 +505,295 @@ describe("AgentsClient", () => {
         }).rejects.toThrow(OrtaVox.NotFoundError);
     });
 
-    test("delete", async () => {
+    test("get (4)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
 
-        server.mockEndpoint().delete("/v1/agents/agentId").respondWith().statusCode(200).build();
+        const rawResponseBody = { key: "value" };
+        server.mockEndpoint().get("/v1/agents/agentId").respondWith().statusCode(429).jsonBody(rawResponseBody).build();
+
+        await expect(async () => {
+            return await client.agents.get({
+                agentId: "agentId",
+            });
+        }).rejects.toThrow(OrtaVox.TooManyRequestsError);
+    });
+
+    test("delete (1)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+
+        const rawResponseBody = {
+            data: { success: true },
+            meta: { timestamp: "2026-11-07T12:25:00Z", organizationId: "c0a8012e-7d3b-4f6a-9b1c-2e5d8f7a6b4c" },
+        };
+        server
+            .mockEndpoint()
+            .delete("/v1/agents/agentId")
+            .respondWith()
+            .statusCode(200)
+            .jsonBody(rawResponseBody)
+            .build();
 
         const response = await client.agents.delete({
             agentId: "agentId",
         });
-        expect(response).toEqual(undefined);
+        expect(response).toEqual({
+            data: {
+                success: true,
+            },
+            meta: {
+                timestamp: "2026-11-07T12:25:00Z",
+                organizationId: "c0a8012e-7d3b-4f6a-9b1c-2e5d8f7a6b4c",
+            },
+        });
+    });
+
+    test("delete (2)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+
+        const rawResponseBody = { error: { code: "UNAUTHORIZED", message: "message" }, meta: {} };
+        server
+            .mockEndpoint()
+            .delete("/v1/agents/agentId")
+            .respondWith()
+            .statusCode(401)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.agents.delete({
+                agentId: "agentId",
+            });
+        }).rejects.toThrow(OrtaVox.UnauthorizedError);
+    });
+
+    test("delete (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .delete("/v1/agents/agentId")
+            .respondWith()
+            .statusCode(404)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.agents.delete({
+                agentId: "agentId",
+            });
+        }).rejects.toThrow(OrtaVox.NotFoundError);
+    });
+
+    test("delete (4)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .delete("/v1/agents/agentId")
+            .respondWith()
+            .statusCode(429)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.agents.delete({
+                agentId: "agentId",
+            });
+        }).rejects.toThrow(OrtaVox.TooManyRequestsError);
     });
 
     test("update (1)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
-        const rawRequestBody = {
-            name: "Support Agent",
-            transcriber: { provider: "deepgram", model: "nova-3", language: "en" },
-            model: {
-                provider: "openai",
-                model: "gpt-4o-mini",
-                system_prompt: "You are a helpful AI assistant",
-                temperature: 1.1,
-                max_tokens: 1.1,
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = {
+            data: {
+                startMessage: "Hello! How can I help you today?",
+                startMessageMode: "agent",
+                backgroundSound: "OFFICE_AMBIENCE",
+                backgroundSoundVolume: 1,
+                maxCallDuration: 600,
+                endCallAfterSilence: 20,
+                endCallEnabled: true,
+                interruptionSensitivity: 1,
+                responsiveness: 0.7,
+                voicemailDetection: { enabled: false },
+                postAnalysis: {
+                    enabled: true,
+                    model: "model",
+                    instructions: "Summarise the call in two sentences and record the order number if one was given.",
+                },
+                compliance: { recordCall: true },
+                id: "7f3c2a10-5b4e-4c8d-9e21-0d6f8a1b2c3d",
+                name: "Alex – Northwind Support",
+                organizationId: "c0a8012e-7d3b-4f6a-9b1c-2e5d8f7a6b4c",
+                transcriber: {
+                    provider: "speechmatics",
+                    model: "standard",
+                    language: "en",
+                    operatingPoint: "standard",
+                    detectLanguage: true,
+                },
+                model: {
+                    provider: "google",
+                    model: "gemini-3.5-flash",
+                    systemPrompt:
+                        "You are Alex, the customer support voice assistant for Northwind Bikes. Help callers with order status, returns and store hours. Keep answers short and friendly.",
+                    temperature: 0.8,
+                    maxTokens: 250,
+                    toolsIds: ["780d835b-19ec-47b2-89fc-c3c76a8f095e", "3c8575ef-3d01-4c61-8434-91723afa0607"],
+                    topP: 1.1,
+                    topK: 1.1,
+                    reasoningEffort: "none",
+                },
+                voice: {
+                    provider: "elevenlabs",
+                    model: "eleven_turbo_v2_5",
+                    voiceId: "SHJeg1jtED7EW6Zr6rHc",
+                    voice: "voice",
+                    voiceSettings: {
+                        stability: 0.5,
+                        similarity_boost: 0.75,
+                        style: 0,
+                        speed: 1,
+                        use_speaker_boost: false,
+                    },
+                    encoding: "mp3_22050_32",
+                    speed: 1.1,
+                },
+                knowledgeBaseIds: ["knowledgeBaseIds"],
+                kbRetrievalMode: "auto",
+                kbTopK: 3,
+                kbSimilarityThreshold: 0.6,
+                kbEnableReranking: true,
+                kbEnableKeywordSearch: true,
+                kbPreloadMaxTokens: 2000,
+                createdAt: "2026-11-07T12:18:00Z",
+                updatedAt: "2026-11-07T12:25:00Z",
             },
-            voice: { provider: "elevenlabs", voice_id: "dqzVFKHwZvR9YMQoFM67", model: "eleven_turbo_v2_5" },
+            meta: { timestamp: "2026-11-07T12:25:00Z", organizationId: "c0a8012e-7d3b-4f6a-9b1c-2e5d8f7a6b4c" },
         };
-
         server
             .mockEndpoint()
             .patch("/v1/agents/agentId")
             .jsonBody(rawRequestBody)
             .respondWith()
             .statusCode(200)
+            .jsonBody(rawResponseBody)
             .build();
 
         const response = await client.agents.update({
             agentId: "agentId",
-            body: {
-                name: "Support Agent",
+        });
+        expect(response).toEqual({
+            data: {
+                startMessage: "Hello! How can I help you today?",
+                startMessageMode: "agent",
+                backgroundSound: "OFFICE_AMBIENCE",
+                backgroundSoundVolume: 1,
+                maxCallDuration: 600,
+                endCallAfterSilence: 20,
+                endCallEnabled: true,
+                interruptionSensitivity: 1,
+                responsiveness: 0.7,
+                voicemailDetection: {
+                    enabled: false,
+                },
+                postAnalysis: {
+                    enabled: true,
+                    model: "model",
+                    instructions: "Summarise the call in two sentences and record the order number if one was given.",
+                },
+                compliance: {
+                    recordCall: true,
+                },
+                id: "7f3c2a10-5b4e-4c8d-9e21-0d6f8a1b2c3d",
+                name: "Alex \u2013 Northwind Support",
+                organizationId: "c0a8012e-7d3b-4f6a-9b1c-2e5d8f7a6b4c",
                 transcriber: {
-                    provider: "deepgram",
-                    model: "nova-3",
+                    provider: "speechmatics",
+                    model: "standard",
                     language: "en",
+                    operatingPoint: "standard",
+                    detectLanguage: true,
                 },
                 model: {
-                    provider: "openai",
-                    model: "gpt-4o-mini",
-                    system_prompt: "You are a helpful AI assistant",
-                    temperature: 1.1,
-                    max_tokens: 1.1,
+                    provider: "google",
+                    model: "gemini-3.5-flash",
+                    systemPrompt:
+                        "You are Alex, the customer support voice assistant for Northwind Bikes. Help callers with order status, returns and store hours. Keep answers short and friendly.",
+                    temperature: 0.8,
+                    maxTokens: 250,
+                    toolsIds: ["780d835b-19ec-47b2-89fc-c3c76a8f095e", "3c8575ef-3d01-4c61-8434-91723afa0607"],
+                    topP: 1.1,
+                    topK: 1.1,
+                    reasoningEffort: "none",
                 },
                 voice: {
                     provider: "elevenlabs",
-                    voice_id: "dqzVFKHwZvR9YMQoFM67",
                     model: "eleven_turbo_v2_5",
+                    voiceId: "SHJeg1jtED7EW6Zr6rHc",
+                    voice: "voice",
+                    voiceSettings: {
+                        stability: 0.5,
+                        similarity_boost: 0.75,
+                        style: 0,
+                        speed: 1,
+                        use_speaker_boost: false,
+                    },
+                    encoding: "mp3_22050_32",
+                    speed: 1.1,
                 },
+                knowledgeBaseIds: ["knowledgeBaseIds"],
+                kbRetrievalMode: "auto",
+                kbTopK: 3,
+                kbSimilarityThreshold: 0.6,
+                kbEnableReranking: true,
+                kbEnableKeywordSearch: true,
+                kbPreloadMaxTokens: 2000,
+                createdAt: "2026-11-07T12:18:00Z",
+                updatedAt: "2026-11-07T12:25:00Z",
+            },
+            meta: {
+                timestamp: "2026-11-07T12:25:00Z",
+                organizationId: "c0a8012e-7d3b-4f6a-9b1c-2e5d8f7a6b4c",
             },
         });
-        expect(response).toEqual(undefined);
     });
 
     test("update (2)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
-        const rawRequestBody = {
-            name: "name",
-            transcriber: { provider: "deepgram", model: "model", language: "en" },
-            model: {
-                provider: "openai",
-                model: "model",
-                system_prompt: "system_prompt",
-                temperature: 2,
-                max_tokens: 1.1,
-            },
-            voice: { provider: "elevenlabs", voice_id: "voice_id", model: "model" },
-        };
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = {};
         const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .patch("/v1/agents/agentId")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(400)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.agents.update({
+                agentId: "agentId",
+            });
+        }).rejects.toThrow(OrtaVox.BadRequestError);
+    });
+
+    test("update (3)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { error: { code: "UNAUTHORIZED", message: "message" }, meta: {} };
         server
             .mockEndpoint()
             .patch("/v1/agents/agentId")
@@ -319,45 +806,14 @@ describe("AgentsClient", () => {
         await expect(async () => {
             return await client.agents.update({
                 agentId: "agentId",
-                body: {
-                    name: "name",
-                    transcriber: {
-                        provider: "deepgram",
-                        model: "model",
-                        language: "en",
-                    },
-                    model: {
-                        provider: "openai",
-                        model: "model",
-                        system_prompt: "system_prompt",
-                        temperature: 2,
-                        max_tokens: 1.1,
-                    },
-                    voice: {
-                        provider: "elevenlabs",
-                        voice_id: "voice_id",
-                        model: "model",
-                    },
-                },
             });
         }).rejects.toThrow(OrtaVox.UnauthorizedError);
     });
 
-    test("update (3)", async () => {
+    test("update (4)", async () => {
         const server = mockServerPool.createServer();
-        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", apiKey: "test", environment: server.baseUrl });
-        const rawRequestBody = {
-            name: "name",
-            transcriber: { provider: "deepgram", model: "model", language: "en" },
-            model: {
-                provider: "openai",
-                model: "model",
-                system_prompt: "system_prompt",
-                temperature: 2,
-                max_tokens: 1.1,
-            },
-            voice: { provider: "elevenlabs", voice_id: "voice_id", model: "model" },
-        };
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = {};
         const rawResponseBody = { key: "value" };
         server
             .mockEndpoint()
@@ -371,27 +827,28 @@ describe("AgentsClient", () => {
         await expect(async () => {
             return await client.agents.update({
                 agentId: "agentId",
-                body: {
-                    name: "name",
-                    transcriber: {
-                        provider: "deepgram",
-                        model: "model",
-                        language: "en",
-                    },
-                    model: {
-                        provider: "openai",
-                        model: "model",
-                        system_prompt: "system_prompt",
-                        temperature: 2,
-                        max_tokens: 1.1,
-                    },
-                    voice: {
-                        provider: "elevenlabs",
-                        voice_id: "voice_id",
-                        model: "model",
-                    },
-                },
             });
         }).rejects.toThrow(OrtaVox.NotFoundError);
+    });
+
+    test("update (5)", async () => {
+        const server = mockServerPool.createServer();
+        const client = new OrtaVoxClient({ maxRetries: 0, token: "test", environment: server.baseUrl });
+        const rawRequestBody = {};
+        const rawResponseBody = { key: "value" };
+        server
+            .mockEndpoint()
+            .patch("/v1/agents/agentId")
+            .jsonBody(rawRequestBody)
+            .respondWith()
+            .statusCode(429)
+            .jsonBody(rawResponseBody)
+            .build();
+
+        await expect(async () => {
+            return await client.agents.update({
+                agentId: "agentId",
+            });
+        }).rejects.toThrow(OrtaVox.TooManyRequestsError);
     });
 });

@@ -3,18 +3,19 @@
 /**
  * @example
  *     {
- *         from_number: "+448450950002",
- *         to_number: "+14157774444",
- *         agent_id: "123e4567-e89b-12d3-a456-426614174000"
+ *         fromNumber: "+14157774444",
+ *         toNumber: "+15551234567"
  *     }
  */
 export interface InitiatePhoneCallCallsRequest {
     /** Phone number to call from (E.164 format) - must be a registered phone number */
-    from_number: string;
+    fromNumber: string;
     /** Phone number to call to (E.164 format) */
-    to_number: string;
-    /** ID of the agent to use for the call */
-    agent_id: string;
+    toNumber: string;
+    /** ID of the agent to use for the call. Mutually exclusive with teamId. */
+    agentId?: string;
+    /** ID of the team to use for the call (squad-style multi-agent handoff). Mutually exclusive with agentId. */
+    teamId?: string;
     /** Optional dynamic variables to pass to the agent (key-value pairs) */
-    dynamic_variables?: Record<string, unknown>;
+    dynamicVariables?: Record<string, unknown>;
 }

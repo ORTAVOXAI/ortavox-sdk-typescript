@@ -9,6 +9,16 @@ import type * as OrtaVox from "../../../../index.js";
 export interface ListCallsRequest {
     /** Filter calls by their specific lifecycle status. Useful for polling active calls. */
     status?: OrtaVox.ListCallsRequestStatus;
+    /** Only calls handled by this agent. */
+    agentId?: string;
+    /** Only calls whose `call_id` contains this text. */
+    callId?: string;
+    /** Only calls created at or after this instant. */
+    startDate?: string;
+    /** Only calls created at or before this instant. */
+    endDate?: string;
     /** Maximum number of calls to return for pagination purposes. */
     limit?: number;
+    /** 1-based page number; the response's `skip` equals `(page - 1) * limit`. */
+    page?: number;
 }
